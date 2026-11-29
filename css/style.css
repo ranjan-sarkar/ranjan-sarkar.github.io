@@ -161,20 +161,10 @@ p .font-semibold,
    page at once (text, spacing, content width, photo). Sizes are CSS pixels, i.e. after Windows / macOS
    display scaling. Percentages (of the browser's 16px default) keep a reader's own font-size setting
    working. Phones, tablets and anything not matched below stay at the default 100% (16px).
-   Laptops are told apart from desktops by height: they are short, so the hero fits on the first screen.
+   Nothing goes below 16px: smaller body text is hard to read.
    The desktop steps below go mainly by height. Their width minimums are kept well under the screen
    width so a browser narrowed by vertical tabs or a side panel (about 250-600px) keeps the same size;
    each minimum still leaves room for the 80rem (max-w-7xl) content column at that root size. */
-
-/* 15.6" laptops: 1920x1080 at 125% scaling, a window about 1536 x 730 */
-@media (min-width: 1024px) and (max-height: 760px) {
-    html { font-size: 93.75%; }   /* 15px */
-}
-
-/* 14" laptops: 1366x768, or 1920x1080 at 150% scaling, a window about 1280-1366 x 600-650 */
-@media (min-width: 1024px) and (max-height: 660px) {
-    html { font-size: 90.625%; }  /* 14.5px */
-}
 
 /* Full-HD desktop monitors (1920x1080 at 100%) and 1080p laptops without scaling */
 @media (min-width: 1600px) and (min-height: 880px) {
@@ -701,19 +691,10 @@ body {
     }
 }
 
-/* Home: the short intro paragraph. Justified on wide screens (1024px and up); below that the text
-   column is too narrow and justifying leaves wide gaps between words, so it keeps the hero's
-   alignment (centred on phones, left on tablets). */
+/* Home: the short intro paragraph. Not justified: on screen that leaves uneven gaps between words.
+   It keeps the hero's alignment (centred on phones, left from tablets up). */
 .home-intro {
     line-height: 1.6;
-}
-
-@media (min-width: 1024px) {
-    .home-intro {
-        text-align: justify;
-        hyphens: auto;
-        -webkit-hyphens: auto;
-    }
 }
 
 /* Home: the bio, one fact per line. A two-column grid: a small uppercase label with an icon on the
