@@ -689,6 +689,7 @@ body {
 /* Home: the short intro paragraph. Not justified: on screen that leaves uneven gaps between words.
    It keeps the hero's alignment (centred on phones, left from tablets up). */
 .home-intro {
+    font-size: 1.0625rem;   /* a little larger than body text (17px at the default size) */
     line-height: 1.6;
 }
 
@@ -8431,7 +8432,8 @@ body[data-page="photography"] img {
     /* Home hero: no big photo (it is in the panel); everything else stays, at full width.
        It fills the window with its content centred, and its side and top room grow with the
        window, so it sits comfortably clear of the panel on every screen size. */
-    html.layout-sidebar #home .home-photo-col {
+    html.layout-sidebar #home .home-photo-col,
+    html.layout-sidebar #home .home-role {
         display: none;
     }
 
@@ -8449,9 +8451,13 @@ body[data-page="photography"] img {
         padding-bottom: clamp(2.5rem, 7vh, 5rem);
     }
 
-    html.layout-sidebar #home > .container {
-        padding-left: clamp(2rem, 4.5vw, 5.5rem);
-        padding-right: clamp(2rem, 4.5vw, 5.5rem);
+    /* One left edge for everything right of the panel: the hero, every section and the footer get
+       the same side room, growing with the window, so their content lines up and sits clear of the
+       panel. ("main" / "footer" outweigh Tailwind's px-4 / sm:px-6 / lg:px-8.) */
+    html.layout-sidebar main .container,
+    html.layout-sidebar body > footer .container {
+        padding-left: clamp(2rem, 4vw, 4.5rem);
+        padding-right: clamp(2rem, 4vw, 4.5rem);
     }
 
     /* the intro paragraph runs a little wider than in the top-bar layout (Tailwind max-w-2xl, 42rem) */
@@ -8754,6 +8760,11 @@ body[data-page="photography"] img {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.side-layout-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
 .side-btn:hover {
     background-color: rgba(79, 70, 229, 0.07);
     color: var(--text-light-primary);
@@ -8904,12 +8915,12 @@ body[data-page="photography"] img {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 2.5rem;
+    height: 2.5rem;
     flex-shrink: 0;
     border-radius: 999px;
     color: var(--text-light-secondary);
-    font-size: 0.85rem;
+    font-size: 1.1rem;
     text-decoration: none;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -8919,8 +8930,8 @@ body[data-page="photography"] img {
 }
 
 .side-social-link svg {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 1.2rem;
+    height: 1.2rem;
 }
 
 .side-social-link:hover,

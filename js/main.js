@@ -410,13 +410,18 @@ document.addEventListener('DOMContentLoaded', () => {
             '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>' +
             '<span class="side-btn side-theme-slot"></span>' +
             '<button type="button" class="side-btn side-layout" aria-label="Move the menu back to the top bar" aria-keyshortcuts="B" data-tip="Top bar layout (B)">' +
-            '<i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>' +
+            // a window with a bar across its top (the top-bar layout), drawn like the header's sidebar icon
+            '<svg class="side-layout-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">' +
+            '<rect x="3" y="4" width="18" height="16" rx="3" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M3 9h18"/></svg></button>' +
             '</div>';
         panel.appendChild(actions);
 
         // Profile links (email, LinkedIn, Scholar, ...): small round buttons at the very bottom,
-        // copied from the footer's Connect column so both lists stay the same
-        const socialLinks = document.querySelectorAll('footer .social-icon-link');
+        // copied from the footer's Connect column (same addresses and icons)
+        // only the main ones in the panel; the footer keeps the full list
+        const SIDE_SOCIAL = ['Email', 'LinkedIn', 'Google Scholar', 'ORCID', 'GitHub'];
+        const socialLinks = [...document.querySelectorAll('footer .social-icon-link')]
+            .filter((link) => SIDE_SOCIAL.includes(link.getAttribute('aria-label')));
         if (socialLinks.length) {
             const social = el('div', 'side-social');
             socialLinks.forEach((link) => {
