@@ -28,6 +28,10 @@
             }
         })();
     </script>
+    <!-- Wide screens: the visitor's chosen layout (top bar or left sidebar), applied before first paint (see main.js) -->
+    <script>
+        try { if (localStorage.getItem('layout') === 'sidebar') document.documentElement.classList.add('layout-sidebar'); } catch (e) { }
+    </script>
     <!-- Opened from a page scrolled down: the header starts compact and grows smoothly (see main.js) -->
     <script>
         try {
@@ -154,6 +158,8 @@
     }
     </script>
 
+    <!-- Body text font (Inter Display), fetched early so text does not first show in a fallback font -->
+    <link rel="preload" href="font/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <!-- Tailwind utilities, pre-built from tailwind.config.js (rebuild with: npm run build:css) -->
     <link rel="stylesheet" href="css/tailwind.css">
@@ -276,6 +282,14 @@
                             </path>
                         </svg>
                     </button>
+                    <!-- Wide screens only: move the header into a left sidebar (built by main.js) -->
+                    <button type="button" id="layout-toggle" class="layout-toggle p-2 rounded-full themed-text-secondary hover:themed-text-primary focus:outline-none"
+                        aria-label="Move the menu to a left sidebar" aria-keyshortcuts="B" data-tip="Sidebar layout (B)">
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="3" stroke-width="2" />
+                            <path stroke-linecap="round" stroke-width="2" d="M9 4v16" />
+                        </svg>
+                    </button>
                     <div class="md:hidden">
                         <!-- the two icons cross-fade (.mobile-menu-button in style.css) -->
                         <button id="mobile-menu-button" type="button" aria-label="Menu" aria-expanded="false"
@@ -355,7 +369,7 @@
                     <p class="home-role mb-4"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>PhD Scholar · Artificial Intelligence</p>
                     <h1 class="type-display font-bold themed-text-primary themed-accent mb-3">Ranjan Sarkar</h1>
                     <p class="home-institute themed-text-primary mb-5">Indian Institute of Technology Kharagpur</p>
-                    <p class="home-intro themed-text-secondary max-w-2xl mb-6">
+                    <p class="home-intro themed-text-primary max-w-2xl mb-6">
                         I am a PhD research scholar in the <a href="https://ai.iitkgp.ac.in" target="_blank"
                             rel="noopener" class="themed-text-primary text-accent font-medium">Department of Artificial
                             Intelligence</a> at <a href="https://www.iitkgp.ac.in/" target="_blank" rel="noopener"
@@ -409,7 +423,7 @@
                             </span>
                         </a>
                     </div>
-                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-7 gap-y-8 mb-5">
+                    <div class="home-links flex flex-wrap items-center justify-center md:justify-start gap-x-7 gap-y-8 mb-5">
                         <!-- hover effect: .resume-btn in style.css -->
                         <a href="Resume_RANJAN.pdf" target="_blank" class="resume-btn shrink-0">
                             <span class="resume-btn-label">Resume</span>
@@ -724,7 +738,7 @@
             <div class="footer-grid grid grid-cols-1 md:grid-cols-3 gap-10 text-center md:text-left">
                 <div>
                     <h3 class="footer-heading">Contact</h3>
-                    <div class="footer-contact flex items-start text-slate-400 justify-center md:justify-start mb-3">
+                    <div class="footer-contact flex items-start text-slate-300 justify-center md:justify-start mb-3">
                         <i class="fas fa-envelope mt-1 w-5 text-center mr-2"></i>
                         <div class="footer-emails flex flex-col items-center md:items-start text-center md:text-left">
                             <a href="mailto:ranjan.sarkar.24@kgpian.iitkgp.ac.in" target="_blank"
@@ -733,7 +747,7 @@
                                 class="footer-link">ranjan.sarkar@rhpilab.in</a>
                         </div>
                     </div>
-                    <div class="footer-contact flex items-start text-slate-400 justify-center md:justify-start">
+                    <div class="footer-contact flex items-start text-slate-300 justify-center md:justify-start">
                         <i class="fas fa-map-marker-alt mt-1 w-5 text-center mr-2"></i>
                         <span><a href="https://maps.app.goo.gl/eUzswzJQnkphKTdq5" target="_blank"
                                 class="footer-link">RHPI Lab, Takshashila 1st Floor</a><br>Department of AI, IIT
@@ -743,23 +757,23 @@
                 <div>
                     <h3 class="footer-heading">Quick Links</h3>
                     <ul class="footer-quick-links">
-                        <!-- <li><a href="index.html" class="footer-quick-link text-slate-400">Home</a></li> -->
-                        <!-- <li><a href="index.html#research" class="footer-quick-link text-slate-400">Research</a></li> -->
+                        <!-- <li><a href="index.html" class="footer-quick-link text-slate-300">Home</a></li> -->
+                        <!-- <li><a href="index.html#research" class="footer-quick-link text-slate-300">Research</a></li> -->
                         <li><a href="talks.html"
-                                class="footer-quick-link text-slate-400">Research Talks</a></li>
+                                class="footer-quick-link text-slate-300">Research Talks</a></li>
                         <!-- <li><a href="publications.html"
-                                class="footer-quick-link text-slate-400">Publications</a></li> -->
-                        <li><a href="ta.html" class="footer-quick-link text-slate-400">TAShip</a></li>
-                        <li><a href="background.html" class="footer-quick-link text-slate-400">Background</a></li>
-                        <li><a href="photography.html" class="footer-quick-link text-slate-400">Photography</a></li>
-                        <li><a href="CV_RANJAN.pdf" target="_blank" rel="noopener" class="footer-quick-link text-slate-400">CV</a></li>
+                                class="footer-quick-link text-slate-300">Publications</a></li> -->
+                        <li><a href="ta.html" class="footer-quick-link text-slate-300">TAShip</a></li>
+                        <li><a href="background.html" class="footer-quick-link text-slate-300">Background</a></li>
+                        <li><a href="photography.html" class="footer-quick-link text-slate-300">Photography</a></li>
+                        <li><a href="CV_RANJAN.pdf" target="_blank" rel="noopener" class="footer-quick-link text-slate-300">CV</a></li>
                         <li><a href="https://rhpilab.in" target="_blank" rel="noopener"
-                                class="footer-quick-link text-slate-400">RHPI Lab</a></li>
+                                class="footer-quick-link text-slate-300">RHPI Lab</a></li>
                         <li><a href="https://idoai-iitkgp.github.io/" target="_blank"
-                                class="footer-quick-link text-slate-400">IdoAI Talk Series</a></li>
+                                class="footer-quick-link text-slate-300">IdoAI Talk Series</a></li>
                         <li><a href="https://sites.google.com/view/ranjan-sarkar/ta?authuser=0#h.5j1qyijmklec"
                                 target="_blank"
-                                class="footer-quick-link text-slate-400">Archive</a></li>
+                                class="footer-quick-link text-slate-300">Archive</a></li>
                     </ul>
                 </div>
                 <div>
@@ -767,38 +781,38 @@
                     <div class="flex flex-wrap justify-center md:justify-start gap-x-5 gap-y-4">
                         <a href="mailto:ranjan.sarkar.24@kgpian.iitkgp.ac.in" target="_blank" aria-label="Email"
                             data-tooltip="Email"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fas fa-envelope fa-lg"></i></a>
                         <a href="https://linkedin.com/in/ranjan-sarkar" target="_blank" aria-label="LinkedIn"
                             data-tooltip="LinkedIn"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fab fa-linkedin-in fa-lg"></i></a>
                         <a href="https://scholar.google.com/citations?user=opM7lgEAAAAJ&hl=en" target="_blank"
                             aria-label="Google Scholar" data-tooltip="Google Scholar"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fab fa-google-scholar fa-lg"></i></a>
                         <a href="https://www.semanticscholar.org/author/Ranjan-Sarkar/2449780460" target="_blank"
                             aria-label="Semantic Scholar" data-tooltip="Semantic Scholar"
-                            class="social-icon-link text-slate-400"><svg
+                            class="social-icon-link text-slate-300"><svg
                                 class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M24 8.609c-.848.536-1.436.83-2.146 1.245-4.152 2.509-8.15 5.295-11.247 8.981l-1.488 1.817-4.568-7.268c1.021.814 3.564 3.098 4.603 3.599l3.356-2.526c2.336-1.644 8.946-5.226 11.49-5.848ZM8.046 15.201c.346.277.692.537.969.744.761-3.668.121-7.613-1.886-11.039 3.374-.052 6.731-.087 10.105-.139a14.794 14.794 0 0 1 1.298 5.295c.294-.156.588-.294.883-.433-.104-1.868-.641-3.91-1.662-6.263-4.602-.018-9.188-.018-13.79-.018 2.993 3.547 4.36 7.839 4.083 11.853Zm-.623-.484c.087.086.191.155.277.225-.138-3.409-1.419-6.887-3.824-9.881H1.73c3.098 2.855 4.984 6.299 5.693 9.656Zm-.744-.658c.104.087.208.173.329.277-.9-2.526-2.492-5.018-4.741-7.198H0c2.89 2.076 5.122 4.481 6.679 6.921Z" />
                             </svg></a>
                         <a href="https://www.researchgate.net/profile/Ranjan-Sarkar-7" target="_blank"
                             aria-label="ResearchGate" data-tooltip="ResearchGate"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fab fa-researchgate fa-lg"></i></a>
                         <a href="https://orcid.org/0009-0008-1419-3524" target="_blank" aria-label="ORCID"
                             data-tooltip="ORCID"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fab fa-orcid fa-lg"></i></a>
                         <a href="https://github.com/ranjan-sarkar" target="_blank" aria-label="GitHub"
                             data-tooltip="GitHub"
-                            class="social-icon-link text-slate-400"><i
+                            class="social-icon-link text-slate-300"><i
                                 class="fab fa-github fa-lg"></i></a>
                     </div>
                 </div>
             </div>
-            <div class="footer-bottom text-center text-slate-500 text-sm">
+            <div class="footer-bottom text-center text-slate-300 text-sm">
                 <span class="inter-font">&copy;</span> 2026 Ranjan Sarkar. All Rights Reserved.
             </div>
         </div>

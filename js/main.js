@@ -299,6 +299,122 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentPage = document.body.dataset.page || '';
     const currentCourse = document.body.dataset.course || '';
 
+    // --- Sidebar layout (wide screens) ---
+    // The header's layout button switches between the top bar and a rounded left sidebar holding the
+    // photo, name, section links and buttons. The choice is kept in localStorage ('layout') and the
+    // <head> script sets html.layout-sidebar before first paint; style.css shows the sidebar only
+    // from 1280px up, so phones and tablets always get the top bar. The sidebar is built here, before
+    // the nav-highlight and search code below, so its links and buttons are wired up with the header's.
+    const layoutToggle = document.getElementById('layout-toggle');
+    if (layoutToggle) {
+        const brandLink = document.querySelector('header a[href$="index.html"]');
+        const base = brandLink ? brandLink.getAttribute('href').replace(/index\.html$/, '') : '';
+        const el = (tag, className, html) => {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (html) node.innerHTML = html;
+            return node;
+        };
+
+        const panel = el('aside', 'side-panel');
+        panel.setAttribute('aria-label', 'Site menu');
+
+        const profile = el('a', 'side-profile');
+        profile.href = base + 'index.html';
+        profile.innerHTML =
+            `<span class="side-photo"><img src="${base}KGP_DP.webp" alt="" width="882" height="882"></span>` +
+            '<span class="side-name">Ranjan Sarkar</span>' +
+            '<span class="side-role">PhD Scholar · Artificial Intelligence</span>' +
+            '<span class="side-inst">IIT Kharagpur</span>';
+        panel.appendChild(profile);
+
+        // Section links: the same links as the header
+        const nav = el('nav', 'side-nav');
+        nav.setAttribute('aria-label', 'Sections');
+        document.querySelectorAll('header nav a[data-nav]').forEach((link) => {
+            const item = el('a', 'side-link');
+            item.href = link.getAttribute('href');
+            item.dataset.nav = link.dataset.nav;
+            item.textContent = link.textContent.trim();
+            nav.appendChild(item);
+        });
+        panel.appendChild(nav);
+
+        const actions = el('div', 'side-actions');
+        actions.innerHTML =
+            `<a class="side-cv" href="${base}Resume_RANJAN.pdf" target="_blank" rel="noopener">` +
+            '<i class="fa-solid fa-file-lines" aria-hidden="true"></i><span>Resume</span></a>' +
+            '<div class="side-buttons">' +
+            '<button type="button" class="side-btn" data-open-search aria-label="Search this website" data-tip="Search (Ctrl+K)">' +
+            '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>' +
+            '<span class="side-btn side-theme-slot"></span>' +
+            '<button type="button" class="side-btn side-layout" aria-label="Move the menu back to the top bar" aria-keyshortcuts="B" data-tip="Top bar layout (B)">' +
+            '<i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>' +
+            '</div>';
+        panel.appendChild(actions);
+
+        // Profile links (email, LinkedIn, Scholar, ...): small round buttons at the very bottom,
+        // copied from the footer's Connect column so both lists stay the same
+        const socialLinks = document.querySelectorAll('footer .social-icon-link');
+        if (socialLinks.length) {
+            const social = el('div', 'side-social');
+            socialLinks.forEach((link) => {
+                const item = el('a', 'side-social-link', link.innerHTML);
+                item.href = link.getAttribute('href');
+                item.target = '_blank';
+                item.rel = 'noopener';
+                const label = link.getAttribute('aria-label') || '';
+                item.setAttribute('aria-label', label);
+                item.dataset.tip = label;
+                social.appendChild(item);
+            });
+            panel.appendChild(social);
+        }
+        document.body.prepend(panel);
+
+        // The light/dark switch is the header's own button, moved into the panel while the panel shows
+        // (and back when it does not), so it keeps the same look, tooltip and spinning icon motion
+        const themeButton = document.getElementById('theme-toggle');
+        const themeSlot = actions.querySelector('.side-theme-slot');
+        const wideScreen = window.matchMedia('(min-width: 1280px)');
+        const placeThemeButton = () => {
+            if (!themeButton) return;
+            const inPanel = wideScreen.matches && document.documentElement.classList.contains('layout-sidebar');
+            if (inPanel && themeButton.parentElement !== themeSlot) {
+                themeSlot.appendChild(themeButton);
+            } else if (!inPanel && themeButton.parentElement === themeSlot) {
+                layoutToggle.before(themeButton);   // its place in the header, just left of the layout button
+            }
+        };
+        placeThemeButton();
+        wideScreen.addEventListener('change', placeThemeButton);
+
+        const setLayout = (sidebar) => {
+            document.documentElement.classList.toggle('layout-sidebar', sidebar);
+            try { localStorage.setItem('layout', sidebar ? 'sidebar' : 'top'); } catch (e) { }
+            placeThemeButton();
+        };
+        layoutToggle.addEventListener('click', () => {
+            setLayout(true);
+            actions.querySelector('.side-layout').focus();
+        });
+        actions.querySelector('.side-layout').addEventListener('click', () => {
+            setLayout(false);
+            layoutToggle.focus();
+        });
+
+        // Keyboard shortcut: B switches between the top bar and the sidebar (wide screens only).
+        // Ignored while typing in a field, with Ctrl / Alt / Cmd held, or while a popup is open.
+        document.addEventListener('keydown', (event) => {
+            if (event.key.toLowerCase() !== 'b' || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+            if (!wideScreen.matches) return;
+            if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
+            event.preventDefault();
+            setLayout(!document.documentElement.classList.contains('layout-sidebar'));
+        });
+    }
+
     // --- Theme Switcher ---
     // The 'dark' class itself is applied by a small inline script in <head>
     // (before first paint), so here we only sync the icons and handle clicks.
@@ -677,7 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // reaches the line, or at the very bottom of the page - on wide screens the page ends before
     // the footer can reach the line. A short page that cannot scroll only shows Contact after Contact
     // was clicked. One cheap check per frame while scrolling; links change only when the key does.
-    const allNavLinks = document.querySelectorAll('header nav a[data-nav], .mobile-nav a[data-nav]');
+    const allNavLinks = document.querySelectorAll('header nav a[data-nav], .mobile-nav a[data-nav], .side-nav a[data-nav]');
     const setActiveNavLink = (key) => {
         allNavLinks.forEach((link) => link.classList.toggle('active', Boolean(key) && link.dataset.nav === key));
     };

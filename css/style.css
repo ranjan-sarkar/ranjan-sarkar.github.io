@@ -4,7 +4,7 @@
    switches when the font file arrives; without it, slow connections see no text for up to 3s. */
 @font-face {
     font-family: 'GoogleSans-Regular';
-    src: url('../font/GoogleSans-Regular.ttf') format('truetype');
+    src: url('../font/GoogleSans-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -14,7 +14,7 @@
 
 @font-face {
     font-family: 'GoogleSans-Regular';
-    src: url('../font/GoogleSans-Medium.ttf') format('truetype');
+    src: url('../font/GoogleSans-Medium.woff2') format('woff2');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -24,7 +24,7 @@
 
 @font-face {
     font-family: 'GoogleSans-Regular';
-    src: url('../font/GoogleSans-Bold.ttf') format('truetype');
+    src: url('../font/GoogleSans-Bold.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
@@ -32,24 +32,14 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* Body text font: Inter 4.001 (Rasmus Andersson, SIL Open Font License), the Google Fonts build
-   qz.com serves. Weight axis only (100-900), no optical-size axis, split into latin / latin-ext. */
+/* Body text font: Inter 4.1 variable (Rasmus Andersson, SIL Open Font License, rsms.me/inter).
+   Axes: wght 100-900 and opsz 14-32; opsz 32 is the Inter Display design (tighter, sharper). */
 @font-face {
-    font-family: 'Inter';
-    src: url('../font/Inter-latin-ext.woff2') format('woff2');
+    font-family: 'Inter Variable';
+    src: url('../font/InterVariable.woff2') format('woff2');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
-    unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-    font-family: 'Inter';
-    src: url('../font/Inter-latin.woff2') format('woff2');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 .font-regular {
@@ -99,15 +89,17 @@
     font-family: 'Inter Copyright', 'GoogleSans-Regular', sans-serif;
 }
 
-/* Font system. Google Sans is the site's voice: headings, menus, buttons, course codes, tags.
-   Paragraphs use Inter, styled like qz.com's description text (weight 400, default letter shapes,
-   normal tracking, 1.5 line height, bold 600).
+/* Font system. Google Sans is the site's voice: headings, text, menus, buttons, course codes, tags.
+   Paragraphs use Inter Variable in its Display design (--text-opsz) with slightly tighter letter
+   spacing (--text-tracking). For regular Inter set --text-opsz to 14.
    Paper titles (Home, Publications) and the seminar title in News use Tailwind's font-serif italic
    (the device's serif: Georgia / Times New Roman on Windows). The BibTeX box uses JetBrains Mono
    (from Google Fonts, link in each page's <head>). */
 :root {
     --font-sans: 'GoogleSans-Regular', sans-serif;
-    --font-text: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-text: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --text-opsz: 32;           /* 32 = Inter Display, 14 = Inter (text) */
+    --text-tracking: -0.005em; /* a little tighter than the font's own spacing */
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
@@ -116,20 +108,10 @@
 }
 
 p,
-.talk-highlights,
-header nav a[data-nav],
-header .mobile-nav a[data-nav],
-#course-modal #modal-body p,
-#course-modal #modal-topics li {
+.talk-highlights {
     font-family: var(--font-text);
-}
-
-p,
-.talk-highlights,
-#course-modal #modal-topics li {
-    font-weight: 400;
-    line-height: 1.5;
-    letter-spacing: normal;
+    letter-spacing: var(--text-tracking);
+    font-variation-settings: "opsz" var(--text-opsz);
 }
 
 p .font-regular,
@@ -144,14 +126,13 @@ p .font-bold,
     letter-spacing: inherit;
 }
 
-/* Quartz's emphasis weight is 600 (semibold) */
 p strong,
 p .font-medium,
 p .font-semibold,
 .talk-highlights strong,
 .talk-highlights .font-medium,
 .talk-highlights .font-semibold {
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .home-role,
@@ -708,7 +689,7 @@ body {
 /* Home: the short intro paragraph. Not justified: on screen that leaves uneven gaps between words.
    It keeps the hero's alignment (centred on phones, left from tablets up). */
 .home-intro {
-    line-height: 1.4;  /* qz.com hero description: 1.4 */
+    line-height: 1.6;
 }
 
 /* Home: the bio, one fact per line. A two-column grid: a small uppercase label with an icon on the
@@ -755,6 +736,18 @@ body {
 .home-bio dd {
     margin: 0;
     font-weight: 500;
+}
+
+/* Hero bio and affiliations: the regular (non-bold) lines read darker than the site's secondary grey,
+   so they hold up next to the bold names. slate-700 in light mode, slate-300 in dark mode. */
+.home-bio .themed-text-secondary,
+.affiliation-text .themed-text-secondary {
+    color: #334155;
+}
+
+.dark .home-bio .themed-text-secondary,
+.dark .affiliation-text .themed-text-secondary {
+    color: #cbd5e1;
 }
 
 .home-bio-tags {
@@ -1180,6 +1173,14 @@ header::before {
 .dark header::before {
     background-color: rgba(15, 23, 42, 0.8);
     border-bottom-color: var(--border-dark);
+}
+
+/* Section links in the header use the body font (Inter); the brand name on the left stays Google Sans */
+header nav a[data-nav],
+header .mobile-nav a[data-nav] {
+    font-family: var(--font-text);
+    letter-spacing: var(--text-tracking);
+    font-variation-settings: "opsz" var(--text-opsz);
 }
 
 /* Active nav link style */
@@ -1991,7 +1992,12 @@ html.modal-open {
     border-radius: 1rem;
 }
 
-/* Header section links and the TA popup's syllabus text use the body font: see the font rules at the top */
+/* In the TA course popup modal, syllabus overview text and bullet points use the body font (Inter) */
+#course-modal #modal-body p,
+#course-modal #modal-topics li {
+    font-family: var(--font-text);
+}
+
 #course-modal #modal-body .font-regular,
 #course-modal #modal-body .font-medium,
 #course-modal #modal-body .font-semibold,
@@ -2654,7 +2660,7 @@ html.modal-open {
 /* phones: keep the venue on one line */
 @media (max-width: 480px) {
     .pub-venue {
-        font-size: 0.68rem;
+        font-size: 0.75rem;
         letter-spacing: 0.03em;
         padding: 0.35rem 0.7rem;
     }
@@ -4738,6 +4744,24 @@ html.dark {
     }
 }
 
+/* Phones: the picture zooms in inside its round frame as the photo scrolls up and out of view,
+   and back out when scrolling up again. Scroll-driven CSS animation, no JavaScript; browsers
+   without support (Firefox) simply show the still photo. */
+@keyframes profile-scroll-zoom {
+    to { transform: scale(1.25); }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .profile-photo img {
+            transition: none;
+            animation: profile-scroll-zoom linear both;
+            animation-timeline: view();
+            animation-range: exit 0% exit 100%;
+        }
+    }
+}
+
 /* Side-by-side layout (768px and up): the photo shrinks with its column, up to 28rem (the column caps it on tablets and small laptops),
    so it never runs into the text on the right. "#home" makes this win over Tailwind's md:w-96 / md:h-96. */
 @media (min-width: 768px) {
@@ -4769,25 +4793,13 @@ html.dark {
 }
 
 /* =====================================================================
-   Footer background design: soft corner glows and a thin gradient line along the top. The footer stays dark in both themes.
+   Footer: a plain dark background with a thin gradient line along the top. The footer stays dark in both themes.
    ===================================================================== */
 footer {
     position: relative;
     overflow: hidden;
     isolation: isolate;   /* keeps the decoration behind the footer's text and links */
     scroll-margin-top: 5rem;   /* "Contact" in the header jumps here; the sticky header never covers its top */
-}
-
-footer::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-        radial-gradient(38rem 18rem at 100% 0%, rgba(99, 102, 241, 0.16), transparent 70%),
-        radial-gradient(32rem 16rem at 0% 100%, rgba(56, 189, 248, 0.10), transparent 70%);
-    background-repeat: no-repeat;
 }
 
 footer::after {
@@ -5038,7 +5050,6 @@ footer.footer-reveal.is-revealed .footer-bottom::before { transition-delay: 0.27
 }
 
 @media print {
-    footer::before,
     footer::after {
         display: none;
     }
@@ -8340,6 +8351,531 @@ body[data-page="photography"] img {
 
     .photo-lightbox-inner,
     .photo-lb-thumb {
+        transition: none;
+    }
+}
+
+/* =====================================================================
+   Sidebar layout (wide screens, 1280px and up). The header's layout button (#layout-toggle) moves
+   the menu into a rounded panel fixed on the left: photo, name, role lines, section links, and
+   Resume / search / theme / back-to-top-bar buttons. The panel does not scroll; on short screens
+   it tightens up instead. js/main.js builds the panel and stores the choice; html.layout-sidebar
+   is set in <head> so there is no jump on load. While the sidebar is on, the home hero drops its
+   photo, name and bio lines (they are in the panel) and keeps the intro and the affiliations.
+   Below 1280px the panel never shows and the top bar is always used.
+   ===================================================================== */
+:root {
+    --side-w: 17.5rem;
+    --side-gap: 1rem;
+}
+
+.layout-toggle,
+.side-panel {
+    display: none;
+}
+
+@media (min-width: 1280px) {
+    .layout-toggle {
+        display: inline-flex;
+        position: relative;
+    }
+
+    html.layout-sidebar body > header {
+        display: none;
+    }
+
+    html.layout-sidebar body {
+        padding-left: calc(var(--side-w) + var(--side-gap) * 2);
+    }
+
+    html.layout-sidebar .side-panel {
+        display: flex;
+    }
+
+    /* Home hero: no big photo (it is in the panel); everything else stays, at full width.
+       It fills the window with its content centred, and its side and top room grow with the
+       window, so it sits comfortably clear of the panel on every screen size. */
+    html.layout-sidebar #home .home-photo-col {
+        display: none;
+    }
+
+    html.layout-sidebar #home .home-photo-col + div {
+        width: 100%;
+    }
+
+    html.layout-sidebar #home {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding-top: clamp(2.5rem, 9vh, 7rem);
+        padding-bottom: clamp(2.5rem, 7vh, 5rem);
+    }
+
+    html.layout-sidebar #home > .container {
+        padding-left: clamp(2rem, 4.5vw, 5.5rem);
+        padding-right: clamp(2rem, 4.5vw, 5.5rem);
+    }
+
+    /* the intro paragraph runs a little wider than in the top-bar layout (Tailwind max-w-2xl, 42rem) */
+    html.layout-sidebar #home .home-intro {
+        max-width: 52rem;
+    }
+
+    /* No hard edge beside the panel, in either theme: the page sections run the full width of the
+       window, under the panel, so their background tints simply continue behind its frosted glass.
+       Their content keeps the left edge right of the panel (same padding). The dark footer does not
+       go behind the panel: it starts just right of it. */
+    html.layout-sidebar body > main {
+        margin-left: calc(-1 * (var(--side-w) + var(--side-gap) * 2));
+        padding-left: calc(var(--side-w) + var(--side-gap) * 2);
+    }
+}
+
+/* short screens: a smaller photo and tighter spacing so the panel never needs to scroll */
+@media (min-width: 1280px) and (max-height: 760px) {
+    /* "html" lifts these over the base rules below, which come later in the file */
+    html .side-panel {
+        gap: 1rem;
+        padding-top: 1.25rem;
+    }
+
+    html .side-photo {
+        width: 5.5rem;
+        height: 5.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    html .side-link {
+        padding-block: 0.4rem;
+    }
+}
+
+.side-panel {
+    position: fixed;
+    top: var(--side-gap);
+    bottom: var(--side-gap);
+    left: var(--side-gap);
+    z-index: 40;
+    width: var(--side-w);
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.75rem 1.25rem 1.25rem;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    border-radius: 1.75rem;
+    background-color: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.18);
+}
+
+.dark .side-panel {
+    border-color: var(--border-dark);
+    background-color: rgba(30, 41, 59, 0.72);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Profile: photo, name, role and institute, centred; the whole block links home */
+.side-profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text-light-primary);
+}
+
+.dark .side-profile {
+    color: var(--text-dark-primary);
+}
+
+.side-photo {
+    width: 7.5rem;
+    height: 7.5rem;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+    flex-shrink: 0;
+    border-radius: 999px;
+    isolation: isolate;   /* keeps the round clip while the picture zooms (Safari) */
+    transform: translateZ(0);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 12px 24px -12px rgba(15, 23, 42, 0.35);
+}
+
+.dark .side-photo {
+    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.16), 0 12px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+.side-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* the picture zooms gently inside its round frame on hover, like the home page photo */
+@media (hover: hover) and (pointer: fine) {
+    .side-profile:hover .side-photo img {
+        transform: scale(1.1);
+    }
+}
+
+.side-name {
+    font-family: var(--font-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.side-role,
+.side-inst {
+    font-family: var(--font-text);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-light-secondary);
+}
+
+.side-role {
+    margin-top: 0.15rem;
+    color: var(--accent-light);
+    font-weight: 600;
+}
+
+.dark .side-role {
+    color: var(--accent-dark);
+}
+
+.dark .side-inst {
+    color: var(--text-dark-secondary);
+}
+
+/* Section links: one per row, a rounded highlight on hover and on the current section */
+.side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-light);
+}
+
+.dark .side-nav {
+    border-top-color: var(--border-dark);
+}
+
+.side-link {
+    display: block;
+    border-radius: 0.85rem;
+    text-decoration: none;
+    font-family: var(--font-text);
+    letter-spacing: var(--text-tracking);
+    font-variation-settings: "opsz" var(--text-opsz);
+    color: var(--text-light-secondary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.side-link {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+.side-link:hover,
+.side-link:focus-visible {
+    background-color: rgba(79, 70, 229, 0.07);
+    color: var(--text-light-primary);
+    outline: none;
+}
+
+.side-link.active {
+    background-color: rgba(79, 70, 229, 0.1);
+    color: var(--accent-light);
+    font-weight: 600;
+}
+
+.dark .side-link {
+    color: var(--text-dark-secondary);
+}
+
+.dark .side-link:hover,
+.dark .side-link:focus-visible {
+    background-color: rgba(129, 140, 248, 0.1);
+    color: var(--text-dark-primary);
+}
+
+.dark .side-link.active {
+    background-color: rgba(129, 140, 248, 0.14);
+    color: var(--accent-dark);
+}
+
+.side-link:focus-visible,
+.side-cv:focus-visible,
+.side-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+/* Buttons at the bottom: Resume, then search / theme / back to the top bar */
+.side-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: auto;
+}
+
+.side-cv {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    background-color: var(--accent-light);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.side-cv:hover {
+    background-color: var(--accent-hover-light);
+    transform: translateY(-1px);
+}
+
+.dark .side-cv {
+    background-color: var(--accent-dark);
+    color: #0f172a;
+}
+
+.side-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.side-btn {
+    position: relative;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.4rem;
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-light-secondary);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.side-btn:hover {
+    background-color: rgba(79, 70, 229, 0.07);
+    color: var(--text-light-primary);
+}
+
+.dark .side-btn {
+    border-color: var(--border-dark);
+    color: var(--text-dark-secondary);
+}
+
+.dark .side-btn:hover {
+    background-color: rgba(129, 140, 248, 0.1);
+    color: var(--text-dark-primary);
+}
+
+/* theme button shows the moon in light mode and the sun in dark mode, like the header's */
+/* Light/dark switch: the header's own #theme-toggle, moved here by js/main.js while the panel shows,
+   so its icons, hover grow and spin are exactly the header's. The slot only frames it like the
+   other buttons; the button's tooltip opens above it instead of below. */
+.side-theme-slot {
+    padding: 0;
+}
+
+/* the slot itself has no tooltip (".side-buttons" outweighs the .side-btn::after tooltip rule below,
+   which would otherwise draw an empty pill); the theme button inside shows its own */
+.side-buttons .side-theme-slot::after {
+    content: none;
+}
+
+.side-theme-slot #theme-toggle {
+    padding: 0.35rem;
+}
+
+.side-theme-slot #theme-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.side-theme-slot #theme-toggle::after {
+    top: auto;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+}
+
+@media (hover: hover) {
+    .side-theme-slot #theme-toggle:hover::after {
+        transform: translateX(-50%) scale(0.909);
+        transform-origin: bottom center;
+    }
+}
+
+.side-theme-slot #theme-toggle:focus-visible::after {
+    transform: translateX(-50%);
+}
+
+/* Tooltips for the layout button (below it) and the sidebar buttons (above them), in the same look
+   as the header's search and theme tooltips */
+.layout-toggle::after,
+.side-btn::after,
+.side-social-link::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    z-index: 70;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.55rem;
+    background: rgba(15, 23, 42, 0.96);
+    color: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.18s ease;
+}
+
+.layout-toggle::after {
+    top: calc(100% + 10px);
+    /* rightmost button in the header: the tooltip lines up with its right side, inside the screen */
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+.side-btn::after,
+.side-social-link::after {
+    bottom: calc(100% + 8px);
+}
+
+@media (hover: hover) {
+    .layout-toggle:hover::after,
+    .side-btn:hover::after,
+    .side-social-link:hover::after {
+        opacity: 1;
+        transition-delay: 0.25s;
+    }
+}
+
+.layout-toggle:focus-visible::after,
+.side-btn:focus-visible::after,
+.side-social-link:focus-visible::after {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side-photo img,
+    .side-link,
+    .side-cv,
+    .side-btn {
+        transition: none;
+    }
+
+    .side-cv:hover {
+        transform: none;
+    }
+}
+
+@media print {
+    .side-panel {
+        display: none !important;
+    }
+
+    html.layout-sidebar body {
+        padding-left: 0;
+    }
+}
+
+/* Sidebar profile links: a row of small round icon buttons at the very bottom of the panel,
+   copied from the footer's Connect links by js/main.js */
+.side-social {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-light);
+}
+
+.dark .side-social {
+    border-top-color: var(--border-dark);
+}
+
+.side-social-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    color: var(--text-light-secondary);
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.side-social-link i {
+    font-size: inherit;   /* the footer icons carry fa-lg; keep them small here */
+}
+
+.side-social-link svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.side-social-link:hover,
+.side-social-link:focus-visible {
+    background-color: rgba(79, 70, 229, 0.08);
+    color: var(--accent-light);
+    outline: none;
+}
+
+.side-social-link:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.dark .side-social-link {
+    color: var(--text-dark-secondary);
+}
+
+.dark .side-social-link:hover,
+.dark .side-social-link:focus-visible {
+    background-color: rgba(129, 140, 248, 0.12);
+    color: var(--accent-dark);
+}
+
+/* the first and last icons sit at the panel's edges: their tooltips line up with that edge,
+   so the panel (which clips its content) does not cut them off */
+.side-social-link:first-child::after {
+    left: 0;
+    transform: none;
+}
+
+.side-social-link:last-child::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side-social-link {
         transition: none;
     }
 }
