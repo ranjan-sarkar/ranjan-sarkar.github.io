@@ -1158,21 +1158,39 @@ header {
     border-bottom: 0;
 }
 
+/* Acrylic glass, always on (phones, laptops and lite mode alike): a strong blur with boosted colour
+   behind a translucent tint, and a faint light edge along the top like a pane of glass. */
 header::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    background-color: rgba(255, 255, 255, 0.72);
     border-bottom: 1px solid var(--border-light);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .dark header::before {
-    background-color: rgba(15, 23, 42, 0.8);
+    background-color: rgba(15, 23, 42, 0.68);
     border-bottom-color: var(--border-dark);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Measured stutter (html.glass-off, set by js/main.js when scrolling or the opening animation runs
+   too slowly on this device): no blur, a solid background instead, for the header and the sidebar */
+.glass-off header::before,
+.glass-off .side-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--bg-light-secondary);
+}
+
+.glass-off.dark header::before,
+.glass-off.dark .side-panel {
+    background-color: var(--bg-dark-primary);
 }
 
 /* Section links in the header use the body font (Inter); the brand name on the left stays Google Sans */
@@ -5115,6 +5133,22 @@ html.search-open {
     transform: scale(0.92);
 }
 
+/* Sidebar-layout button in the header: on hover or keyboard focus only the icon outline turns the
+   accent colour (no background or glow) */
+#layout-toggle {
+    transition: color 0.2s ease;
+}
+
+#layout-toggle:hover,
+#layout-toggle:focus-visible {
+    color: var(--accent-light);
+}
+
+.dark #layout-toggle:hover,
+.dark #layout-toggle:focus-visible {
+    color: var(--accent-dark);
+}
+
 .search-overlay {
     position: fixed;
     inset: 0;
@@ -5939,22 +5973,12 @@ footer .search-target {
    Lite mode for low-powered devices. js/main.js adds html.perf-lite on old or low-powered laptops
    (4 GB of memory or less, 4 CPU threads or fewer, Data Saver, or when the background lines'
    opening ripple runs below ~33 fps, e.g. in battery saver). It turns off the effects that make a
-   weak graphics chip redraw large areas: the frosted-glass blur behind the header and popups
-   (the header's blur is redone on every scroll frame), and the endless shimmers. Everything keeps
+   weak graphics chip redraw large areas: the frosted-glass blur behind popups
+   (the header keeps its glass by choice), and the endless shimmers. Everything keeps
    its layout and colours; the theme switch snaps instead of fading (main.js), and the background
    lines stay still. Hover effects, the section fade-ins and the photo zoom stay: they only move
    or fade an element, which even an old graphics chip does smoothly.
    ===================================================================== */
-.perf-lite header::before {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background-color: rgba(255, 255, 255, 0.96);
-}
-
-.perf-lite.dark header::before {
-    background-color: rgba(15, 23, 42, 0.96);
-}
-
 .perf-lite .modal,
 .perf-lite .search-overlay,
 .perf-lite header .ta-dropdown-menu,
@@ -8877,5 +8901,66 @@ body[data-page="photography"] img {
 @media (prefers-reduced-motion: reduce) {
     .side-social-link {
         transition: none;
+    }
+}
+
+/* Switching between the top bar and the sidebar (js/main.js wraps the switch in a View Transition):
+   the page cross-fades, the panel slides in from / out to the left, and the top bar slides down in /
+   up out. Browsers without View Transitions, and reduced-motion visitors, switch at once. */
+.side-panel {
+    view-transition-name: side-panel;
+}
+
+body > header {
+    view-transition-name: site-header;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.38s;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+::view-transition-new(side-panel):only-child {
+    animation: layout-side-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+::view-transition-old(side-panel):only-child {
+    animation: layout-side-out 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(site-header):only-child {
+    animation: layout-header-in 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+::view-transition-old(site-header):only-child {
+    animation: layout-header-out 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes layout-side-in {
+    from {
+        opacity: 0;
+        transform: translateX(-2rem);
+    }
+}
+
+@keyframes layout-side-out {
+    to {
+        opacity: 0;
+        transform: translateX(-2rem);
+    }
+}
+
+@keyframes layout-header-in {
+    from {
+        opacity: 0;
+        transform: translateY(-1rem);
+    }
+}
+
+@keyframes layout-header-out {
+    to {
+        opacity: 0;
+        transform: translateY(-1rem);
     }
 }

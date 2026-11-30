@@ -19,6 +19,59 @@ const enablePerfLite = () => {
     try { sessionStorage.setItem(PERF_LITE_KEY, '1'); } catch (e) { /* storage blocked: fine */ }
 };
 const isPerfLite = () => document.documentElement.classList.contains('perf-lite');
+
+// --- Glass fallback when the device actually stutters ---
+// The header (and sidebar) keep their frosted glass, also in lite mode. Only when this device is
+// measured struggling (the opening ripple below ~33 fps, see below, or scrolling below ~25 fps)
+// does <html class="glass-off"> swap the glass for a solid background (style.css). Kept for the
+// tab's session, like lite mode.
+const GLASS_OFF_KEY = 'glass-off';
+const disableGlass = () => {
+    document.documentElement.classList.add('glass-off');
+    try { sessionStorage.setItem(GLASS_OFF_KEY, '1'); } catch (e) { /* storage blocked: fine */ }
+};
+try {
+    if (sessionStorage.getItem(GLASS_OFF_KEY) === '1') document.documentElement.classList.add('glass-off');
+} catch (e) { /* ignore */ }
+
+// Scroll watch: frame gaps are timed only while the page is scrolling (idle pages cost nothing).
+// Over 24 scrolling frames, a typical (median) gap above 40 ms (under ~25 fps) means the glass is
+// too heavy here; the watch then stops for good.
+(() => {
+    if (document.documentElement.classList.contains('glass-off')) return;
+    const SAMPLE = 24;
+    const HANG_FRAME_MS = 40;
+    const gaps = [];
+    let raf = null;
+    let last = null;
+    let idleTimer = null;
+    const stopFrames = () => {
+        cancelAnimationFrame(raf);
+        raf = null;
+        last = null;
+    };
+    const tick = (now) => {
+        if (last !== null) gaps.push(now - last);
+        last = now;
+        if (gaps.length >= SAMPLE) {
+            const sorted = gaps.splice(0).sort((a, b) => a - b);
+            if (sorted[Math.floor(SAMPLE / 2)] > HANG_FRAME_MS) {
+                disableGlass();
+                stopFrames();
+                window.removeEventListener('scroll', onScroll);
+                return;
+            }
+        }
+        raf = requestAnimationFrame(tick);
+    };
+    const onScroll = () => {
+        if (!raf) raf = requestAnimationFrame(tick);
+        clearTimeout(idleTimer);
+        // scrolling stopped: stop timing, and drop a part-filled sample so idle gaps never count
+        idleTimer = setTimeout(() => { stopFrames(); gaps.length = 0; }, 200);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+})();
 (() => {
     let remembered = false;
     try { remembered = sessionStorage.getItem(PERF_LITE_KEY) === '1'; } catch (e) { /* ignore */ }
@@ -389,27 +442,38 @@ document.addEventListener('DOMContentLoaded', () => {
         placeThemeButton();
         wideScreen.addEventListener('change', placeThemeButton);
 
-        const setLayout = (sidebar) => {
-            document.documentElement.classList.toggle('layout-sidebar', sidebar);
+        // Switching animates with a View Transition where the browser has one (the page cross-fades,
+        // the panel slides in from the left, the top bar slides down; see style.css); otherwise, or
+        // when the visitor prefers reduced motion, it switches at once. focusAfter (optional) gets
+        // keyboard focus once the new layout is on screen.
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const setLayout = (sidebar, focusAfter) => {
             try { localStorage.setItem('layout', sidebar ? 'sidebar' : 'top'); } catch (e) { }
-            placeThemeButton();
+            const apply = () => {
+                document.documentElement.classList.toggle('layout-sidebar', sidebar);
+                placeThemeButton();
+                if (focusAfter) focusAfter.focus();
+            };
+            if (document.startViewTransition && !reducedMotion.matches && !isPerfLite()) {
+                document.startViewTransition(apply);
+            } else {
+                apply();
+            }
         };
-        layoutToggle.addEventListener('click', () => {
-            setLayout(true);
-            actions.querySelector('.side-layout').focus();
-        });
-        actions.querySelector('.side-layout').addEventListener('click', () => {
-            setLayout(false);
-            layoutToggle.focus();
-        });
+        layoutToggle.addEventListener('click', () => setLayout(true, actions.querySelector('.side-layout')));
+        actions.querySelector('.side-layout').addEventListener('click', () => setLayout(false, layoutToggle));
 
         // Keyboard shortcut: B switches between the top bar and the sidebar (wide screens only).
         // Ignored while typing in a field, with Ctrl / Alt / Cmd held, or while a popup is open.
         document.addEventListener('keydown', (event) => {
             if (event.key.toLowerCase() !== 'b' || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
             if (!wideScreen.matches) return;
-            if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-            if (document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
+            if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            // a popup counts only while it is actually on screen (the closed search box keeps its
+            // aria-modal panel in the page, hidden by its wrapper, so the attribute alone is not enough)
+            const popupOpen = [...document.querySelectorAll('dialog[open], [aria-modal="true"]')]
+                .some((popup) => popup.getClientRects().length > 0);
+            if (popupOpen) return;
             event.preventDefault();
             setLayout(!document.documentElement.classList.contains('layout-sidebar'));
         });
@@ -566,6 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (tooSlow(now)) {
                     stopRipple();
                     enablePerfLite();
+                    disableGlass();   // measured too slow: the header glass goes solid too
                     return;
                 }
                 const t = Math.min(1, (now - introStart) / INTRO_MS);
