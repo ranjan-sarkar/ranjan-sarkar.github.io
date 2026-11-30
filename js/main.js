@@ -455,7 +455,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (focusAfter) focusAfter.focus();
             };
             if (document.startViewTransition && !reducedMotion.matches && !isPerfLite()) {
-                document.startViewTransition(apply);
+                // the header and panel are named for the animation only while it runs (style.css)
+                const root = document.documentElement;
+                root.classList.add('layout-switching');
+                document.startViewTransition(apply).finished
+                    .finally(() => root.classList.remove('layout-switching'));
             } else {
                 apply();
             }

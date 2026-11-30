@@ -1158,39 +1158,49 @@ header {
     border-bottom: 0;
 }
 
-/* Acrylic glass, always on (phones, laptops and lite mode alike): a strong blur with boosted colour
-   behind a translucent tint, and a faint light edge along the top like a pane of glass. */
+/* Frosted glass where the device can afford it; lightweight devices get a solid background (below) */
 header::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    backdrop-filter: blur(18px) saturate(180%);
-    -webkit-backdrop-filter: blur(18px) saturate(180%);
-    background-color: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background-color: rgba(255, 255, 255, 0.8);
     border-bottom: 1px solid var(--border-light);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .dark header::before {
-    background-color: rgba(15, 23, 42, 0.68);
+    background-color: rgba(15, 23, 42, 0.8);
     border-bottom-color: var(--border-dark);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Measured stutter (html.glass-off, set by js/main.js when scrolling or the opening animation runs
-   too slowly on this device): no blur, a solid background instead, for the header and the sidebar */
-.glass-off header::before,
-.glass-off .side-panel {
+/* No glass on lightweight devices: lite mode (html.perf-lite: low memory / few CPU threads / Data
+   Saver / slow animation, see "Lite mode") and measured stutter while scrolling (html.glass-off)
+   both get a solid background with no blur for the header. Never transparent. (The sidebar is
+   always solid, see "Sidebar layout".) */
+.perf-lite header::before,
+.glass-off header::before {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background-color: var(--bg-light-secondary);
 }
 
-.glass-off.dark header::before,
-.glass-off.dark .side-panel {
+.perf-lite.dark header::before,
+.glass-off.dark header::before {
     background-color: var(--bg-dark-primary);
+}
+
+/* Browsers that cannot blur at all get the same solid background */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    header::before {
+        background-color: var(--bg-light-secondary);
+    }
+
+    .dark header::before {
+        background-color: var(--bg-dark-primary);
+    }
 }
 
 /* Section links in the header use the body font (Inter); the brand name on the left stays Google Sans */
@@ -5974,7 +5984,7 @@ footer .search-target {
    (4 GB of memory or less, 4 CPU threads or fewer, Data Saver, or when the background lines'
    opening ripple runs below ~33 fps, e.g. in battery saver). It turns off the effects that make a
    weak graphics chip redraw large areas: the frosted-glass blur behind popups
-   (the header keeps its glass by choice), and the endless shimmers. Everything keeps
+   and behind the header and sidebar (solid instead), and the endless shimmers. Everything keeps
    its layout and colours; the theme switch snaps instead of fading (main.js), and the background
    lines stay still. Hover effects, the section fade-ins and the photo zoom stay: they only move
    or fade an element, which even an old graphics chip does smoothly.
@@ -8381,7 +8391,7 @@ body[data-page="photography"] img {
 
 /* =====================================================================
    Sidebar layout (wide screens, 1280px and up). The header's layout button (#layout-toggle) moves
-   the menu into a rounded panel fixed on the left: photo, name, role lines, section links, and
+   the menu into a full-height column fixed on the left, with a separator line on its right: photo, name, role lines, section links, and
    Resume / search / theme / back-to-top-bar buttons. The panel does not scroll; on short screens
    it tightens up instead. js/main.js builds the panel and stores the choice; html.layout-sidebar
    is set in <head> so there is no jump on load. While the sidebar is on, the home hero drops its
@@ -8390,7 +8400,6 @@ body[data-page="photography"] img {
    ===================================================================== */
 :root {
     --side-w: 17.5rem;
-    --side-gap: 1rem;
 }
 
 .layout-toggle,
@@ -8409,7 +8418,7 @@ body[data-page="photography"] img {
     }
 
     html.layout-sidebar body {
-        padding-left: calc(var(--side-w) + var(--side-gap) * 2);
+        padding-left: var(--side-w);
     }
 
     html.layout-sidebar .side-panel {
@@ -8447,14 +8456,6 @@ body[data-page="photography"] img {
         max-width: 52rem;
     }
 
-    /* No hard edge beside the panel, in either theme: the page sections run the full width of the
-       window, under the panel, so their background tints simply continue behind its frosted glass.
-       Their content keeps the left edge right of the panel (same padding). The dark footer does not
-       go behind the panel: it starts just right of it. */
-    html.layout-sidebar body > main {
-        margin-left: calc(-1 * (var(--side-w) + var(--side-gap) * 2));
-        padding-left: calc(var(--side-w) + var(--side-gap) * 2);
-    }
 }
 
 /* short screens: a smaller photo and tighter spacing so the panel never needs to scroll */
@@ -8476,29 +8477,35 @@ body[data-page="photography"] img {
     }
 }
 
+/* A fixed column the full height of the window, flush with the left edge, with a full-height
+   separator line on its right. A solid shade just off the page colour (a touch cooler and greyer
+   than the white page; a touch lighter than the dark page) sets it apart from the content area.
+   The background contours stay out of it (.bg-decor starts at its right edge, see below). */
 .side-panel {
     position: fixed;
-    top: var(--side-gap);
-    bottom: var(--side-gap);
-    left: var(--side-gap);
+    top: 0;
+    bottom: 0;
+    left: 0;
     z-index: 40;
     width: var(--side-w);
     flex-direction: column;
     gap: 1.5rem;
-    padding: 1.75rem 1.25rem 1.25rem;
+    padding: 2rem 1.25rem 1.25rem;
     overflow: hidden;
-    border: 1px solid var(--border-light);
-    border-radius: 1.75rem;
-    background-color: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.18);
+    border-right: 1px solid var(--border-light);
+    background-color: #f5f7fb;
 }
 
 .dark .side-panel {
-    border-color: var(--border-dark);
-    background-color: rgba(30, 41, 59, 0.72);
-    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+    border-right-color: var(--border-dark);
+    background-color: #131c30;
+}
+
+/* the background glows and contour lines cover only the content area right of the sidebar */
+@media (min-width: 1280px) {
+    html.layout-sidebar .bg-decor {
+        left: var(--side-w);
+    }
 }
 
 /* Profile: photo, name, role and institute, centred; the whole block links home */
@@ -8906,12 +8913,14 @@ body[data-page="photography"] img {
 
 /* Switching between the top bar and the sidebar (js/main.js wraps the switch in a View Transition):
    the page cross-fades, the panel slides in from / out to the left, and the top bar slides down in /
-   up out. Browsers without View Transitions, and reduced-motion visitors, switch at once. */
-.side-panel {
+   up out. Browsers without View Transitions, and reduced-motion visitors, switch at once.
+   The names are set only while switching (html.layout-switching): a named element blocks the
+   frosted-glass blur of anything inside it, so a permanent name would leave the header clear. */
+.layout-switching .side-panel {
     view-transition-name: side-panel;
 }
 
-body > header {
+.layout-switching body > header {
     view-transition-name: site-header;
 }
 
