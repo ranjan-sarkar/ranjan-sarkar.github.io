@@ -371,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const panel = el('aside', 'side-panel');
         panel.setAttribute('aria-label', 'Site menu');
+        panel.setAttribute('data-lenis-prevent', '');   // the wheel scrolls the panel itself, not the page (smooth-scroll.js)
 
         const profile = el('a', 'side-profile');
         profile.href = base + 'index.html';
@@ -391,6 +392,13 @@ document.addEventListener('DOMContentLoaded', () => {
             item.textContent = link.textContent.trim();
             nav.appendChild(item);
         });
+        // Photography (not in the top bar): listed just before Contact, but only while the panel has
+        // room for it; fitSidebarExtras() below hides it when it would make the panel overflow
+        const photoLink = el('a', 'side-link side-link-extra');
+        photoLink.href = base + 'photography.html';
+        photoLink.dataset.nav = 'photography';
+        photoLink.textContent = 'Photography';
+        nav.insertBefore(photoLink, nav.querySelector('[data-nav="contact"]'));
         panel.appendChild(nav);
 
         const actions = el('div', 'side-actions');
@@ -425,6 +433,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         document.body.prepend(panel);
 
+        // Show the Photography link only when everything still fits in the panel's height
+        const fitSidebarExtras = () => {
+            if (!panel.getClientRects().length) return;   // panel not shown (top bar, or a narrow window)
+            photoLink.hidden = false;
+            photoLink.hidden = panel.scrollHeight > panel.clientHeight + 1;
+        };
+        let fitFrame = null;
+        const scheduleFit = () => {
+            cancelAnimationFrame(fitFrame);
+            fitFrame = requestAnimationFrame(fitSidebarExtras);
+        };
+        window.addEventListener('resize', scheduleFit);
+        window.addEventListener('load', scheduleFit);   // after fonts and the photo have their size
+        scheduleFit();
+
         // The light/dark switch is the header's own button, moved into the panel while the panel shows
         // (and back when it does not), so it keeps the same look, tooltip and spinning icon motion
         const themeButton = document.getElementById('theme-toggle');
@@ -452,6 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const apply = () => {
                 document.documentElement.classList.toggle('layout-sidebar', sidebar);
                 placeThemeButton();
+                fitSidebarExtras();
                 if (focusAfter) focusAfter.focus();
             };
             if (document.startViewTransition && !reducedMotion.matches && !isPerfLite()) {

@@ -2024,6 +2024,8 @@ html.modal-open {
 #course-modal #modal-body p,
 #course-modal #modal-topics li {
     font-family: var(--font-text);
+    letter-spacing: var(--text-tracking);
+    font-variation-settings: "opsz" var(--text-opsz);
 }
 
 #course-modal #modal-body .font-regular,
@@ -2988,7 +2990,7 @@ html.modal-open {
 }
 
 /* Social icons (home bio, footer "Connect"). Hover or keyboard focus: the icon turns accent (white
-   in the always-dark footer), lifts 2px and grows a little with a gentle spring, while a soft accent
+   in the always-dark footer), grows a little in place with a gentle spring, while a soft accent
    circle (::after) fades and grows in behind it; a click presses it in. The link itself never scales,
    so the tooltip (::before) keeps its size. Only colour, opacity and transform animate, so it stays
    smooth on phones too. */
@@ -3048,11 +3050,12 @@ html.modal-open {
     box-shadow: 0 0 0 2px var(--accent-light);
 }
 
+/* the icon grows in place (no lift), so it stays dead centre in the hover circle behind it */
 .social-icon-link:hover > i,
 .social-icon-link:hover > svg,
 .social-icon-link:focus-visible > i,
 .social-icon-link:focus-visible > svg {
-    transform: translateY(-2px) scale(1.1);
+    transform: scale(1.1);
 }
 
 .social-icon-link:active > i,
@@ -8392,8 +8395,8 @@ body[data-page="photography"] img {
 /* =====================================================================
    Sidebar layout (wide screens, 1280px and up). The header's layout button (#layout-toggle) moves
    the menu into a full-height column fixed on the left, with a separator line on its right: photo, name, role lines, section links, and
-   Resume / search / theme / back-to-top-bar buttons. The panel does not scroll; on short screens
-   it tightens up instead. js/main.js builds the panel and stores the choice; html.layout-sidebar
+   Resume / search / theme / back-to-top-bar buttons. On short screens it tightens up, and if it
+   still does not fit it scrolls without a scrollbar. js/main.js builds the panel and stores the choice; html.layout-sidebar
    is set in <head> so there is no jump on load. While the sidebar is on, the home hero drops its
    photo, name and bio lines (they are in the panel) and keeps the intro and the affiliations.
    Below 1280px the panel never shows and the top bar is always used.
@@ -8467,8 +8470,8 @@ body[data-page="photography"] img {
     }
 
     html .side-photo {
-        width: 5.5rem;
-        height: 5.5rem;
+        width: 6.5rem;
+        height: 6.5rem;
         margin-bottom: 0.5rem;
     }
 
@@ -8491,9 +8494,18 @@ body[data-page="photography"] img {
     flex-direction: column;
     gap: 1.5rem;
     padding: 2rem 1.25rem 1.25rem;
-    overflow: hidden;
+    /* on a very short window the panel scrolls (wheel, trackpad, touch, keyboard) but never shows
+       a scrollbar; scrolling it does not carry on into the page */
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     border-right: 1px solid var(--border-light);
     background-color: #f5f7fb;
+}
+
+.side-panel::-webkit-scrollbar {
+    display: none;
 }
 
 .dark .side-panel {
@@ -8524,8 +8536,8 @@ body[data-page="photography"] img {
 }
 
 .side-photo {
-    width: 7.5rem;
-    height: 7.5rem;
+    width: 9rem;
+    height: 9rem;
     margin-bottom: 0.75rem;
     overflow: hidden;
     flex-shrink: 0;
@@ -8564,6 +8576,8 @@ body[data-page="photography"] img {
 .side-role,
 .side-inst {
     font-family: var(--font-text);
+    letter-spacing: var(--text-tracking);
+    font-variation-settings: "opsz" var(--text-opsz);
     font-size: 0.8rem;
     line-height: 1.4;
     color: var(--text-light-secondary);
@@ -8608,9 +8622,26 @@ body[data-page="photography"] img {
 }
 
 .side-link {
+    position: relative;
     padding: 0.42rem 0.9rem;
     font-size: 0.92rem;
     font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Current section: no filled background; a short accent bar grows in on the left, the label
+   turns the accent colour and slides a little to the right of it */
+.side-link::before {
+    content: '';
+    position: absolute;
+    left: 0.25rem;
+    top: 50%;
+    width: 3px;
+    height: 1.1rem;
+    border-radius: 999px;
+    background-color: var(--accent-light);
+    transform: translateY(-50%) scaleY(0);
+    transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .side-link:hover,
@@ -8621,13 +8652,27 @@ body[data-page="photography"] img {
 }
 
 .side-link.active {
-    background-color: rgba(79, 70, 229, 0.1);
+    padding-left: 1.3rem;
+    background-color: transparent;
     color: var(--accent-light);
     font-weight: 600;
 }
 
+.side-link.active::before {
+    transform: translateY(-50%) scaleY(1);
+}
+
+/* the Photography link is hidden (js/main.js) when the panel is too short to fit it */
+.side-link[hidden] {
+    display: none;
+}
+
 .dark .side-link {
     color: var(--text-dark-secondary);
+}
+
+.dark .side-link::before {
+    background-color: var(--accent-dark);
 }
 
 .dark .side-link:hover,
@@ -8637,8 +8682,15 @@ body[data-page="photography"] img {
 }
 
 .dark .side-link.active {
-    background-color: rgba(129, 140, 248, 0.14);
+    background-color: transparent;
     color: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side-link,
+    .side-link::before {
+        transition: none;
+    }
 }
 
 .side-link:focus-visible,
