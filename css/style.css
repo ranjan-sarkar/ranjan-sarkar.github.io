@@ -32,24 +32,24 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* Body text font: Inter 4.001 (Rasmus Andersson, SIL Open Font License), the Google Fonts build
+   qz.com serves. Weight axis only (100-900), no optical-size axis, split into latin / latin-ext. */
 @font-face {
-    font-family: 'Google Sans Text';
-    src: url('../font/Google Sans Text Regular.ttf') format('truetype');
-    font-weight: 400;
+    font-family: 'Inter';
+    src: url('../font/Inter-latin-ext.woff2') format('woff2');
+    font-weight: 100 900;
     font-style: normal;
     font-display: swap;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
-    font-family: 'Google Sans Text';
-    src: url('../font/Google Sans Text Bold.ttf') format('truetype');
-    font-weight: 700;
+    font-family: 'Inter';
+    src: url('../font/Inter-latin.woff2') format('woff2');
+    font-weight: 100 900;
     font-style: normal;
     font-display: swap;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 .font-regular {
@@ -99,14 +99,15 @@
     font-family: 'Inter Copyright', 'GoogleSans-Regular', sans-serif;
 }
 
-/* Font system. Google Sans is the site's voice: headings, text, menus, buttons, course codes, tags.
-   Paragraphs use Google Sans Text for body readability.
+/* Font system. Google Sans is the site's voice: headings, menus, buttons, course codes, tags.
+   Paragraphs use Inter, styled like qz.com's description text (weight 400, default letter shapes,
+   normal tracking, 1.5 line height, bold 600).
    Paper titles (Home, Publications) and the seminar title in News use Tailwind's font-serif italic
    (the device's serif: Georgia / Times New Roman on Windows). The BibTeX box uses JetBrains Mono
    (from Google Fonts, link in each page's <head>). */
 :root {
     --font-sans: 'GoogleSans-Regular', sans-serif;
-    --font-text: 'Google Sans Text', 'GoogleSans-Regular', sans-serif;
+    --font-text: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
@@ -115,8 +116,20 @@
 }
 
 p,
-.talk-highlights {
+.talk-highlights,
+header nav a[data-nav],
+header .mobile-nav a[data-nav],
+#course-modal #modal-body p,
+#course-modal #modal-topics li {
     font-family: var(--font-text);
+}
+
+p,
+.talk-highlights,
+#course-modal #modal-topics li {
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
 }
 
 p .font-regular,
@@ -128,16 +141,17 @@ p .font-bold,
 .talk-highlights .font-semibold,
 .talk-highlights .font-bold {
     font-family: inherit;
-    letter-spacing: 0em;
+    letter-spacing: inherit;
 }
 
+/* Quartz's emphasis weight is 600 (semibold) */
 p strong,
 p .font-medium,
 p .font-semibold,
 .talk-highlights strong,
 .talk-highlights .font-medium,
 .talk-highlights .font-semibold {
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .home-role,
@@ -694,7 +708,7 @@ body {
 /* Home: the short intro paragraph. Not justified: on screen that leaves uneven gaps between words.
    It keeps the hero's alignment (centred on phones, left from tablets up). */
 .home-intro {
-    line-height: 1.6;
+    line-height: 1.4;  /* qz.com hero description: 1.4 */
 }
 
 /* Home: the bio, one fact per line. A two-column grid: a small uppercase label with an icon on the
@@ -1166,12 +1180,6 @@ header::before {
 .dark header::before {
     background-color: rgba(15, 23, 42, 0.8);
     border-bottom-color: var(--border-dark);
-}
-
-/* Section links in the header use Google Sans Text; the brand name on the left stays Google Sans */
-header nav a[data-nav],
-header .mobile-nav a[data-nav] {
-    font-family: var(--font-text);
 }
 
 /* Active nav link style */
@@ -1983,12 +1991,7 @@ html.modal-open {
     border-radius: 1rem;
 }
 
-/* In the TA course popup modal, syllabus overview text and bullet points use Google Sans Text */
-#course-modal #modal-body p,
-#course-modal #modal-topics li {
-    font-family: var(--font-text);
-}
-
+/* Header section links and the TA popup's syllabus text use the body font: see the font rules at the top */
 #course-modal #modal-body .font-regular,
 #course-modal #modal-body .font-medium,
 #course-modal #modal-body .font-semibold,
@@ -3415,7 +3418,7 @@ button.text-accent:focus-visible {
     padding: 3rem 0 5rem;
 }
 
-/* On individual TA course pages, keep Google Sans Text only on body paragraphs (.cp-text),
+/* On individual TA course pages, keep the body font (Inter) only on body paragraphs (.cp-text),
    not on hero subtitles, card metadata, or status lines. */
 .cp-page .cp-subtitle,
 .cp-page .cp-meta,
