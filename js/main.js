@@ -348,17 +348,41 @@ const markMatches = (text, pattern, className = '') => {
     return html + escape(text.slice(last));
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+// Runs at once (main.js is the last script before the end of <body>, so the page is all there),
+// not on DOMContentLoaded: the sidebar is then built before the first paint (see #site-ready).
+(() => {
     const currentPage = document.body.dataset.page || '';
     const currentCourse = document.body.dataset.course || '';
 
     // --- Sidebar layout (wide screens) ---
     // The header's layout button switches between the top bar and a rounded left sidebar holding the
-    // photo, name, section links and buttons. The choice is kept in localStorage ('layout') and the
-    // <head> script sets html.layout-sidebar before first paint; style.css shows the sidebar only
+    // photo, name, section links and buttons. The sidebar is the default; choosing the top bar is kept
+    // in a session cookie ('layout=top': every tab, until the browser is closed) and the <head> script
+    // sets html.layout-sidebar before first paint; style.css shows the sidebar only
     // from 1280px up, so phones and tablets always get the top bar. The sidebar is built here, before
     // the nav-highlight and search code below, so its links and buttons are wired up with the header's.
+    // --- Faster page changes: links to other pages of the site are fetched as the pointer rests on
+    // them (Speculation Rules; browsers without them just follow the link as usual) ---
+    if (HTMLScriptElement.supports?.('speculationrules')) {
+        const rules = document.createElement('script');
+        rules.type = 'speculationrules';
+        rules.textContent = JSON.stringify({
+            prefetch: [{
+                where: { and: [
+                    { href_matches: `${SITE_ROOT.pathname}*` },
+                    { not: { href_matches: '*.pdf' } },
+                    { not: { selector_matches: '[target="_blank"], [download]' } },
+                ] },
+                eagerness: 'moderate',
+            }],
+        });
+        document.head.appendChild(rules);
+    }
+
     const layoutToggle = document.getElementById('layout-toggle');
+    // The photo is inlined (288px, ~6 KB): a data: image is ready the moment the panel is built, so it
+    // shows in the very first paint of every page instead of popping in once a file has loaded.
+    const SIDE_PHOTO = 'data:image/webp;base64,UklGRk4WAABXRUJQVlA4IEIWAABwggCdASogASABPnk4mEikozWoJtF7ArAPCWU7BNqLKUe6WxrWNd/WX6PO4lMfAdJ+cX0s+YJ/c+jZ5kf2z9Wj1A/2rflfQd6amv0Mco0pkW54EHt5EvEcO28C0XoH5dU68k46HDUIMaGpQmqnyg+g/U1Rfn/QlVLt6xOZ8YguaSqq6HaQtvS5uSpa9tUez6RbVlmaINJzEQ//aeP99Tu/hNQgey8E8xydi2psOnh4Vfc+niiasC7T5pw5L9wDVYbZCVjwP7r1P1cbLdoiSOGLOEFav44CL3w1Kzw+h/dcrXUsPxlmx4oUdwsRkvcJV8NfA2Q2mBmCTqnNMa4ArGtlp0STT+Xl/C4oJQnDYW33T3qffozJEeo9zNJlrTxhAOqUGKlWr3mWe9KZ+NcxocnRmv2kPE9e0SRMAwg5ZNEAZie323X0nlQKZWjef4stCgw5Wu1p10425B/ugOJX5w+q8SNulme8MMW1EPrFE3BRhEhivn6776OdIUiHWvRSpwdG+idxBrySFT8Wb5H+kZnAozBbk9rFoOPVFTBabezEMupABAynslIoUiPuT9i1yiELPm4eqtMfDYjuknQe2dmxvasfapkn2iyWaPFOCbZK8cMU3Z58fmcoLGZdxb67L/FBxreFM4zZithOBzO02WvsCPGDI3vVdIhx06XsYcDyrXxmLzl1eIaYX+zcHBJzwxCYNGMWTl10kF6Jh/O7ToIk40CiLtNTx/J1IxOLxl3K+q2BFJ0bzoPUPxU1WUnm8/0tHa7/OdHXsNBnxo7VvJOpWiettsA1YcC6HYt7qmwHQZu3LeBT2i8yRTZIccy7iXMXSR7VOvReR2IIAwW6Nli9Rmd7dRCjBHhk4v/5nSROCoDPqbWysqkaWOAd1Vc/WUUtb2J6W3xexSmxl3lAHnWqwitfGUpKIZMSeFlAOtxB5vIhgFqUKT//nG/90CEd+ZV6HOQEyYXL8IwAhOuRI1A0LsQwsHaRh22jk134oyeS+p7X+ACXyLcNBpdXFozAhv0lqs8ivYFixVV+sFomUEGruhvh8UA7c6R+tv3wvteuGDE8yNW77X8qhLyy7PhQYkdPgsWod+ryl7eMQiyPVmNL+IHU+cqNeGWj2Row/qNFUA/PzXu330rcbNyTMnwK5YHHYX2IowPdh0jVuvJpVXBn4sarXmdHQm90NwyNX5CrJGiLzXrVeNdu01oPjbMMUd3JZzA1f7pG+gyKKSc7kSHv4KwnKiVSpyx4DGBTzXT5fEp4/cA2e6k/N67x+3tyg+qHSFvFcG+3aNTbej7SAD4EuuthftgGJ4NGtiCxgczi3BEpXQ7aTkojjbkL7HDTrEfgurhe3Kz6u+sMZP50/M2A0xw+xEn7lMYTEGagjNK9psS0oJLsBV+5u1FYWAD++jzIbBGRVQP/+E8D2mmSpI5snU4hwY4iPaoim5e3pUCXjhuYAPZdi7GfpwggAnYoplmVLDdOorIXmUxGniKqOZ1ARnUOw52eOXzTNA9l6EBL9bg/Tw9rRSLb+syDTi9XjXu/Z69A3SfMQZmZqT9j6Ke9T4Qorsy8PV6Bu0vGWV/BeWmW29Hwk08P/9Tw2bJT3VTgU3t/TQ9UiAMeCGtQk/adWPtzooN56rmu/m/gILuetK95ACEvxacoygzVu4smFZ1S7pQPdDDerQTeSjOXYRM7j2kx+wJB5M93gstKauQnwMUOkeGq2YLZf1wrnm99I7/u+C7k9pegrcyKsG6MM+JNA9GVArR0N1arJ8C5FNGrImJ/patkMuWTMDnnij1HwTcuym+7h2sVU76k2VfVuwy1dMS5Mu8gVer1bCYBNhmPSK4E2ZHKb3oXXvwpRNl9E4JG5N6rtneQwb0nIogVjXmgHKPr8H1dkTuoC/6YdnAkfzsDSsbLf7OtY0lMBNpQn9sMgWDSnZh+Yjmt7vyz6jE7Fug8ZoykgAdEaXF068gIqBJ99ny359aRYpxFNhwQUo02IwXPjAhfhLx1jaw4vISHZVIULvvqQqnwN6/w6Xhkuxmlq5IwRNEpLH4nG880Zet+Y/zNpgc16WlWj33WjUh3gAas8YNn10awBA2+W1rsWjoSM+XqnkNHF4a0AQFvpHxMxoAG5SJgBPLBahXPxmkoabSbir7EgI62ZKhrPmD/ajFeP+ABcOcyEl+vrhFlsxFARQ1D78Ybs1df8okm7UpzOg12LATX2DycY+HKuYsFX1nJbu9K5D7y1j1r8KGrj7yJOmogwQBB9bICJhNiFbpGl9YMl7M3HOmtcXRoJW5e7DP0gXY07Gw7TIYNiNhYTw1g3eciZiu69wBKziNrMsYxiqfHV6VIr4obJU8yLSqSlU6vA4pqaNil7fBqYkQf5z4GBQXRb5KzmiTnaNjzIbhR1GterlM1Y7E0O/B7qtCQg7NncZOoqqvz94AOUXbUcSlbTS69xgqlIVz4QptHITA2slXu8XvRFAcfif6buBi1/EPGUV0F0sv6vzer9KX7eKFjHFR3hmMOZD2wN+WKw/j4SPhC8hYrw7yWapabanoNnoNmpMl5Wk3DASw6N9ojosnYKkkUSiiYgcABNCebwdTMX2vgvSMOyoUXgKFze5Q7vfEnZWG5UUtSgsE2VxkAdWFBK59nlNi995f0lgdvsp9+5VxUgvZTtftTNVjIw5/oVpFJ52qPEYIMoCBvMBCnlVTr1Ms6hJJ32/3GKHQmDy1ZxksPKZyWaldSTdsGc3axZhDalooTgXjCxT+zumPAPCtJjrD8R06v0hlVK4DZoZTGb7D6lRWagv3WoLmhAgID8T6BDxjJd3JYmpnTEhXQWVTSDg6V5onPyXEsIyStXdeZrhc5KIKrR1L/uWPyR6tFa626z8VmQKSVfjKrgRpmXuTGAFn5V6BTAazock3sAm7CnJNDtXCTpdqtESq1fOpwRIdGWVZmvE7akPrVmZpYrE8XvfF507BLa+E3iBDVjECjahbrz52zPWrM8yJ8H2EhNtxUM88B505UyiMGn475GRVjiS1rUoPLRx1Dyn/sdaI0Lg36X89IDUD8fhf6WzaT4wZe8HF3yrfiTqIQtKFMQF2+CdzxC5gYd6lwPXCnmB1GLUwN7Qab8PiokU/CaESxggXoLLvzanPRsYEtmMzr4SK/N93bFM5evoOx8AP7zUICtEVESz1xLK2Ei3y9+x6Q20nX1Co/eiDA8Y0YZ+AyY3aKdyPoNO58sXRyqDyA8c8j0b6JvzeZS9CuJ80m4Dao95GpKPqZ048FChBk4nTcoFZ2Ikqh5lmOaUC02XqMC9+TrTI6omWyODP/vGXna4lsFRnWT4IWup3hy4u5hn7OxhpXBMZI28tONtXYV6m2oRwYiMacXunINUjxjEt+YFzRrgDncG7U8F9yEk/DEJrb68XTW688ExGlDz/eS9li5QPqlWgmz0c4zBGpBA+b5zWhaO/8Y5xC4rDLabzYJMgI+Rgb+REU8Xx8xF7HRGbWYix2hu8a0O3nbH5tGAVAKfppPgg84Z5FCNwkfwA/1m7l53IhsCqhhZyVYbH7n+u+5/siY/j93pLw4Ux4aTuu4/RW9b/YLdH+oKCAfHmomKpP/ZjsAYFEaHsmAR5JoUlzPfVy2mXuftfjxKAdVvYSBlaTp96/i/7ULPmk8WppdF9DsJlhsPSH/a9QPclBrNHkxkqW2secTowtHgMlerunsVRy3DQI+kgm3EGVMmhEMNwhtbuzJg1NA8ZLFvBIIcMkuAFojaDbttc+LZIRx/wHrZKt98F3n8jOfS10fdBCctdpruBTXfP7J+5QwDXKBfl5Xdfejsu+W/ws7YMYnxU99swreSR3OnWxvCJXUaSC4x8ojcmT23lxxXLjW7X8N63erQ873bkFs9R6LcSL+3KDtHctRPHpuVs1+fjBS716s71C1M5uoUwt2n5QT9EesPjMLVIR8VCebgZjlThlbIfQMr0iw0xJcK0DoN5bG8pB8XvZ/JAG3leiVWvA/6FY1rKG/vtuD9JVFoquGcdDC9WLBUfEPro2KITtbe2H4E8XFd+HQJ192SMSPauOppcc6RM3bepJv4tLjV1zJnGdH7F/OriKptNxAYepdgB63rhg9Owc2P6Tv3LHk7oOSVVtNyh16sGirjzFK+ZfiTWaTUuZwf+fY7A/vGXIOlwFTUAsbOPKS0ullmXDFQ8iMz0B7PHmtwxPlA8WYaTaDDwBhO0RjpJ2JBN2yAh5lGX4D+mvjvT+GbpZyug8XFKcObvbt0ZDgnKFFVKt2pfCJbwRVPsQnObTKTjd3hyYyTZejpfFKcd3OvWaySoKwele5O4Gw0cPw2U17CKpEmmY+G53NS36LR4vw5tHKD7jT7YWMsx1NIYJhRyuWP2fV6hj/PjVQhbNJKsc86tY7e1kRVfFyHQtujQ1hDiUJV7I4vniqurq4YkMps0Rxc8Ae6etOA278cduNcKWuK5gvAZQx+yq8l1yvLE42i5YUA8rr5xRGgdC9wFbEvoVVoyoCWeNFf4jjCk3HBlYmLcYCxmsJbRay9c3nsLmx6nsVpL7CYkSqgOV+z7q/MJAMeQBmiMS5IdTPw1ig6EZk1G8QN1H364R9SnDMIHPebxzScYsNNHb+dp1VsVk66j3DiWVliohSjfc06i11VYUk6cUEdPTe6Brw01Erj3aKzfgd+AU6JkXz39rGiRh2YfC+Mt5IfStq2XRa5jlzNT3SP3J2uGSfkhwOa6rKU17t8DKphRzkEO7wQo9k3qUP8Ig14AokaCAoKhVNhopYehFct/zd8QK0dkHGEuYDza8FXUirSxizSzgrlLGr8JVb72X2nTPLlcFazThwlfoFXgUHiy+6X1Tr/hvB6NB81O8d6YWwz99UWUkeh57Plip8S4/BINef/DqHOX4VCx7POn7eSp7KUiVcrRq0XOpN2mBKibs7cKXMq1Hb9sF6S5LilMt9Y69keUS5L+gnHN2+Og5IG0KHIyT/z6ExDQu6CcSE2LGvxP8AyOPIs8bs2O8E03HW7EXASkOYMn848TCCt5ZbwNhvqR7zNejO2YmJaz5ZkSk6AOFrCCVOYWTkUX1yxMSNykIgdGaN5lw1aIeKsEsAEaan57+VR0pq9ND1hWlcf2FiMEKtB9ioFCYbWj8Dm8FL225RvQzFmEHtwhkSt5fGgQyYPZf6WmfeJDrw83YGilxMf2QVmlJ90j6MTFjvU19Jg0qiddaWsndJncRZWlOUv6uYYh8uLWkE8dMK7cljvKJkYmPx2+97sczJx3nAf8txsrUM7qrB5II+V2gIRUL4cIV7j3kAIrVyqT6BtGSl/h4JKgFFfV4mV0srLmUf/FVLS+Yq4DJng6gjbFIpCtsHC9oNGtuOSTBL2iJXkuZzSSryY/7OLvEDJheGg0PJD32KLnEEGE+pZG9l8OOWT6TauJB0Y1tTctSpWNp5pVlP0whlzzk/Wc5O7bC3jcdoSOSzmzsliczFZCW3BzRsiDBtDgSfzz+xPLpOv5alSTli8UsSOynEntLn4pwn19jitSKgW6OLnea3fbm2Tq4MBsNlqmMKlxo64dqbefOn7vzdW/slFvfBuD58KVDpj9OmpC0OGx0POvBRIf1EuHMi93RWmWivA6ENiv2kIbtt9P/H/nm6X0I8xeR/jAZam0dES7eI6VHIMryBen1sLUwwqQKfA9ECWAHUXLfKjpU24YFHyfrMerMf1lYOJLngQ4AvfCeH6b39SEecJODmlBEmjiFlzgSZdEG6UdL3Vnix9SKnJs4isrcX0hkfWaDWxgbZOcGogWCqZ7N30r9GBLpFfXA9Nzlh9s3VFtH13w0ruaPXm0wem/awwiIqbRW2EgjEnwRyzbSXCGqtxMeG3mCoS9GVqmnTleF6zlWdN4/q7trJjwQmmyh0SZM9qkJEE2u4P6km1K47JfIx6B0926JsblZeesd8KZl67KFzBzsGVxoK/7CsD1rhBgb6bKcygMAFIo2kYe8dqzSgrbL230A3PpJQI1ZsgBJ4aqZbA5Slf3cWfcTI8p9Ch5YTXDoxt+i+DAKMIBbTF6O/4IJ/mHSsX2i12nyrHJi+LP5XSG+nC3TSj+1XYyEGt1crvpXqIy9rH0wM5/jUKc7GB06t3SI5qRIyCZHQHEHEzxHptAgZ5Q34pG3iKBUZhHonKUfFzzSm5Wu32I3s3DFrQvZRPMUsrtM7XURR6N9OoSjaC7R1mt0BhGXGMkLaEXugDMXbVb2sTlsfdzwO65eWwFbAh/MZ42kbxn0khpFUWXDEtAhLCE//3Pjp/0n+5UR7T/XAxy1vfXM9UWBvhVM11Zjl9kXQb2GHbZfnG40ykWyKLFu7CECQpWZ94QAu4AmZs1EHtvCGwIGzqzoIoNC/LTzt3JEu4yD+x5GS1i9qf6dQfAoVmq0qYaLzj1MZZNeKQGnGlbs5sZdkrafPOHklnOBd18EOI+2gjlWan7TVO6Hj3L5gcRHckaJFdlK5uzWQN83NY7UBc+HrH8IH/5zDlEF7m4hBE2l0Sxu+EXUCS58b/2115ji530upWzUlCZHZRRw5mfA3GQGxLlZLwlCxPxPGh9J1PwF0YgWAn4oNb4WfMK8Kw2yTyxwCKkkUN/7SyPjMlqSimaK3ZokzdW2+h4dF5fjZ8gKBzdIU/UN/LH2gZtJRO2JvlMcQ4Pv7GvpEQjMg1P3ndiFOMTQI6+TwOR+nd0qYUfuF22CPsQShjQVEaqkybqi+tO+DiW6lFnG/wl+7Tkt9T8dNWid1wxh8FNtwZyiPjeKWGqau/szW50XEqDVU9XgWCbCXZcWI9Zr7saUNdyuhVaVm/TpL1dW7aoQsI2WZWh4ZVH+mKQhTuoAYrpDf4uWY7g5h4p9cLAqllH1w5HNa+7N5lrs+d4shysPM4DiYOTLMM2lZIuiBrx7+YV63blPJZzou0trGJoJOtlPRBoSNePtRyNJeRuOthGsBU8mH9E2TUt9IQktORc9xmLI2S3SJ3ylGO4XTR7uiFo01LpTtotvpuLXr7MC/bKsc/0FhQKyzI+wcIToO7gJ88kIZQg3Cbf+RTucC+LNdrTDJkhL9WMeLXqblkeTJtjQs+aYgQuN2CXv4E41+TkBTdVSxbUmQDXoVPKTLRbAMarKL/u+wONuVXLj5cCFhy9fFarHei4PxpfNuvfGWdbInkRzIp0DWWxmzYUUcRN0eINusO1iay83yn0BDn4u/PqoKyFzJ2q8RLXpzYItwBLOEhm76j7juWF8ttmw61PJW1COYawQ3PG5vy38hRTKovwrfuQkG5u4Kw/DU6fZ+r73FtYYYXX3I2T17Vd3twMiXV2yCdDSM31e1KxvqqOHQJCD1LUA2qLn7NA4VqyoOCNR4h7AMVTZDvT03rEBuSxnvVAtWK6/ymyAF5PnguA80kp+BP0YyvaB7FPr1PMytPDr9VComwGGMZu5CCsAlsIcDJ7OSFpj94UP/SLbo68QJxT9ZBAChTI5bGCoBluLf0e/Owbvk3tcZ80/SEAz8uC6iXexxhyzqdykD4cOYZqhCkt5cA1IRqLyEo8H9NzOkOJpGsu1AY1ZqoT2lg9Glwyo77X8ugwK9ARqBcvTxFxHfSTlrt57Ms1nm8KBtp/Vgp9uFMF+IYIywAAA';
     if (layoutToggle) {
         const brandLink = document.querySelector('header a[href$="index.html"]');
         const base = brandLink ? brandLink.getAttribute('href').replace(/index\.html$/, '') : '';
@@ -376,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const profile = el('a', 'side-profile');
         profile.href = base + 'index.html';
         profile.innerHTML =
-            `<span class="side-photo"><img src="${base}KGP_DP.webp" alt="" width="882" height="882"></span>` +
+            `<span class="side-photo"><img src="${SIDE_PHOTO}" alt="" width="288" height="288" decoding="sync"></span>` +
             '<span class="side-name">Ranjan Sarkar</span>' +
             '<span class="side-role">PhD Scholar · Artificial Intelligence</span>' +
             '<span class="side-inst">IIT Kharagpur</span>';
@@ -476,7 +500,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // keyboard focus once the new layout is on screen.
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const setLayout = (sidebar, focusAfter) => {
-            try { localStorage.setItem('layout', sidebar ? 'sidebar' : 'top'); } catch (e) { }
+            const value = sidebar ? 'sidebar' : 'top';
+            document.cookie = `layout=${value}; path=/; SameSite=Lax`;   // no expiry: a session cookie
+            // backup for when cookies are not kept (file:// pages, blocked cookies); read by the <head> script
+            try { sessionStorage.setItem('layout', value); } catch (e) { }
             const apply = () => {
                 document.documentElement.classList.toggle('layout-sidebar', sidebar);
                 placeThemeButton();
@@ -493,6 +520,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 apply();
             }
         };
+        // A page brought back by Back / Forward (from the browser's page cache) still shows the layout it
+        // was left with: match it to the current choice, read as the <head> script reads it
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) return;
+            let saved = (document.cookie.match(/(?:^|; )layout=(top|sidebar)(?:;|$)/) || [])[1];
+            try { saved = saved || sessionStorage.getItem('layout'); } catch (e) { }
+            document.documentElement.classList.toggle('layout-sidebar', saved !== 'top');
+            placeThemeButton();
+            fitSidebarExtras();
+        });
+
+        // Moving to another page of the site: a quick cross-fade of the content while the sidebar and the
+        // header stay still (cross-document View Transition, @view-transition in style.css). As in the
+        // switch above, the names that keep them still are set only while it runs.
+        const holdFrame = (event) => {
+            const transition = event.viewTransition;
+            if (!transition) return;
+            if (isPerfLite()) { transition.skipTransition(); return; }
+            const root = document.documentElement;
+            root.classList.add('page-switching');
+            transition.finished.finally(() => root.classList.remove('page-switching'));
+        };
+        window.addEventListener('pageswap', holdFrame);
+        window.addEventListener('pagereveal', holdFrame);
+
         layoutToggle.addEventListener('click', () => setLayout(true, actions.querySelector('.side-layout')));
         actions.querySelector('.side-layout').addEventListener('click', () => setLayout(false, layoutToggle));
 
@@ -1660,6 +1712,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let searchIndexPromise = null;
     const loadSearchIndex = () => {
+        if (searchIndexPromise) return searchIndexPromise;   // fetched and indexed once per page
         const pages = Promise.all(SEARCH_PAGES.map(async (url) => {
             const response = await fetch(siteUrl(url));
             if (!response.ok) {
@@ -1686,7 +1739,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 coursePage: notebook.page,
                 blocks: notebook.blocks.map((block) => ({ ...block, ...searchable(block.text) })),
             })));
-        searchIndexPromise ??= Promise.all([pages, notebooks]).then(([sitePages, notebookPages]) => {
+        searchIndexPromise = Promise.all([pages, notebooks]).then(([sitePages, notebookPages]) => {
             // footer hits scroll to the footer of this page (of the home page when on the 404 page)
             const footerUrl = SEARCH_PAGES.includes(currentFile) ? currentFile : 'index.html';
             const footerPage = { url: footerUrl, title: 'Footer', scope: 'footer', blocks: sitePages[0].footerBlocks };
@@ -2075,7 +2128,8 @@ document.addEventListener('DOMContentLoaded', () => {
         searchInput.value = '';
         showIdle();
         searchInput.focus();
-        loadSearchIndex().catch(() => {}); // start fetching while the visitor types
+        // index after the opening animation, so parsing the pages never stalls it
+        setTimeout(() => loadSearchIndex().catch(() => {}), prefersReducedMotion ? 0 : 260);
     };
 
     const closeSearch = () => {
@@ -2090,10 +2144,13 @@ document.addEventListener('DOMContentLoaded', () => {
             searchDialog.hidden = true;
             searchInput.value = '';
             clearResults();
-        }, prefersReducedMotion ? 0 : 220);
+        }, prefersReducedMotion ? 0 : 180);
     };
 
     searchButton.addEventListener('click', openSearch);
+    // warm the index when the pointer heads for a search button, before the click
+    document.querySelectorAll('#search-button, [data-open-search]').forEach((element) => element.addEventListener('pointerenter',
+        () => (window.requestIdleCallback || setTimeout)(() => loadSearchIndex().catch(() => {})), { once: true }));
     // any other element can open the search too, e.g. the button on the 404 page
     document.querySelectorAll('[data-open-search]').forEach((element) => element.addEventListener('click', openSearch));
     searchButton.addEventListener('blur', () => searchButton.classList.remove('focus-quiet'));
@@ -2285,4 +2342,4 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     }
-});
+})();

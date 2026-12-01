@@ -29,8 +29,13 @@
     </script>
     <!-- Wide screens: the visitor's chosen layout (top bar or left sidebar), applied before first paint (see main.js) -->
     <script>
-        try { if (localStorage.getItem('layout') === 'sidebar') document.documentElement.classList.add('layout-sidebar'); } catch (e) { }
+        // the top bar only when chosen: session cookie (all tabs), else this tab's sessionStorage (file:// or blocked cookies)
+        var savedLayout = (document.cookie.match(/(?:^|; )layout=(top|sidebar)(?:;|$)/) || [])[1];
+        try { savedLayout = savedLayout || sessionStorage.getItem('layout'); } catch (e) { }
+        if (savedLayout !== 'top') document.documentElement.classList.add('layout-sidebar');
     </script>
+    <!-- Hold the first paint until main.js has built the sidebar, so it never flashes in on page changes -->
+    <link rel="expect" href="#site-ready" blocking="render">
     <!-- Opened from a page scrolled down: the header starts compact and grows smoothly (see main.js) -->
     <script>
         try {
@@ -520,9 +525,10 @@
         </svg>
     </button>
 
-    <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
+    <script src="js/vendor/lenis.min.js"></script>
     <script src="js/smooth-scroll.js"></script>
     <script src="js/main.js"></script>
+    <span id="site-ready" hidden></span>
 </body>
 
 </html>

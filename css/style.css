@@ -560,7 +560,9 @@ body {
    arrow slides forward. */
 .news-action {
     display: inline-flex;
-    align-items: center;
+    /* baseline, not center: the arrow then sits midway between the lowercase and capital heights of
+       "View Poster" (centred boxes put it on the font's taller line box, which reads as off-centre) */
+    align-items: baseline;
     justify-content: center;
     gap: 0.4rem;
     margin-left: 0.35rem;
@@ -1751,6 +1753,39 @@ header .ta-dropdown-menu {
 .dark .action-btn-outline:focus-visible {
     border-color: var(--accent-dark);
     color: var(--accent-dark);
+}
+
+/* The talk cards' buttons (View Poster / Read the Paper): the whole button lifts a little as one
+   piece on hover; the icon does not move on its own and there is no glow */
+.talk-card .action-btn {
+    transition: transform 0.2s ease-out, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.talk-card .action-btn,
+.talk-card .action-btn:hover,
+.talk-card .action-btn:focus-visible {
+    box-shadow: none;
+}
+
+.talk-card .action-btn:hover,
+.talk-card .action-btn:focus-visible {
+    transform: translateY(-2px);
+}
+
+.talk-card .action-btn:active {
+    transform: none;
+}
+
+.talk-card .action-btn:hover .action-btn-icon,
+.talk-card .action-btn:focus-visible .action-btn-icon {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .talk-card .action-btn:hover,
+    .talk-card .action-btn:focus-visible {
+        transform: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5175,12 +5210,13 @@ html.search-open {
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     opacity: 0;
-    transition: opacity 0.2s ease-in;
+    transition: opacity 0.15s ease-in;
+    will-change: opacity;
 }
 
 .search-overlay.is-open {
     opacity: 1;
-    transition: opacity 0.25s ease-out;
+    transition: opacity 0.2s ease-out;
 }
 
 .search-overlay[hidden] {
@@ -5203,14 +5239,15 @@ html.search-open {
     color: var(--text-light-primary);
     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
     opacity: 0;
-    transform: translateY(-14px) scale(0.96);
-    transition: opacity 0.18s ease-in, transform 0.2s ease-in;
+    transform: translateY(-10px) scale(0.97);
+    transition: opacity 0.14s ease-in, transform 0.15s ease-in;
+    will-change: opacity, transform;
 }
 
 .search-overlay.is-open .search-panel {
     opacity: 1;
     transform: none;
-    transition: opacity 0.25s ease-out, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.2s ease-out, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .search-field {
@@ -5789,10 +5826,7 @@ footer .search-target {
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.04em;
-    background: linear-gradient(135deg, var(--accent-light), #0ea5e9);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--accent-light);
 }
 
 .notfound-title {
@@ -5936,7 +5970,7 @@ footer .search-target {
 }
 
 .dark .notfound-code {
-    background-image: linear-gradient(135deg, var(--accent-dark), #38bdf8);
+    color: var(--accent-dark);
 }
 
 .dark .notfound-btn,
@@ -6817,6 +6851,12 @@ body[data-page="photography"] img {
     font-size: clamp(3.5rem, 2.5rem + 3.5vw, 6rem);
     font-weight: 700;
     letter-spacing: -0.04em;
+    /* the negative tracking pulls the box in past the last digit's ink, and the gradient is painted
+       only inside the box: pad it out (and take the room back) so 03, 08... keep their right edge */
+    padding-right: 0.1em;
+    margin-right: -0.1em;
+    /* every digit the same width, so "/ 08" beside it stays put as the number changes */
+    font-variant-numeric: tabular-nums;
     background: linear-gradient(135deg, var(--accent-light), #8b7cf6);
     -webkit-background-clip: text;
     background-clip: text;
@@ -8979,12 +9019,28 @@ body[data-page="photography"] img {
    up out. Browsers without View Transitions, and reduced-motion visitors, switch at once.
    The names are set only while switching (html.layout-switching): a named element blocks the
    frosted-glass blur of anything inside it, so a permanent name would leave the header clear. */
-.layout-switching .side-panel {
+.layout-switching .side-panel,
+.page-switching .side-panel {
     view-transition-name: side-panel;
 }
 
-.layout-switching body > header {
+.layout-switching body > header,
+.page-switching body > header {
     view-transition-name: site-header;
+}
+
+/* Moving between pages of the site: the browser keeps the old page on screen until the new one is
+   ready, then cross-fades the content quickly; the sidebar and header (named above while
+   html.page-switching is set, see main.js) stay where they are, so they never flicker. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+html.page-switching::view-transition-old(root),
+html.page-switching::view-transition-new(root) {
+    animation-duration: 0.18s;
 }
 
 ::view-transition-old(root),
