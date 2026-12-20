@@ -865,9 +865,10 @@ const markMatches = (text, pattern, className = '') => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('visible');
+                scrollObserver.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.1 });
+    }, { threshold: 0.06, rootMargin: '0px 0px -4% 0px' });
     scrollAnimateElements.forEach(el => scrollObserver.observe(el));
 
     // Footer scroll-in: the footer's columns fade up and its lines draw in once it comes into view
@@ -1019,13 +1020,18 @@ const markMatches = (text, pattern, className = '') => {
             title: 'Reinforcement Learning',
             shortname: 'RL',
             topics: [
-                'Will be updated soon!'
-                // 'Introduction',
-                // 'Policy Based Methods: REINFORCE, Actor-Critic',
-                // 'Value Based Methods: Q-Learning, DQN, Double DQN',
+                'Introduction to reinforcement learning',
+                'Convergent sequences and series',
+                'Dynamic programming',
+                'Policy iteration and value iteration',
+                'Monte Carlo and temporal-difference learning',
+                'Q-learning and SARSA',
+                'Deep Q-networks',
+                'Policy-based methods',
+                'Multi-armed bandits'
             ],
-            // tutorialUrl: 'rl.html',
-            link: 'rl.html'
+            tutorialUrl: 'rl.html',
+            link: 'https://rhpilab.in/rl.html'
         },
         'robot': {
             id: 'AI60209',

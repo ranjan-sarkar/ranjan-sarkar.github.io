@@ -545,22 +545,24 @@
                     </div>
                 </section>
 
-                <div class="scroll-animate">
-                <div class="photo-gallery-head photo-gallery-head-all">
-                    <h2 class="type-section font-bold themed-text-primary themed-accent">All Photos</h2>
-                </div>
-                <div class="photo-filters" role="group" aria-label="Filter photos by place">
-                    <button type="button" class="photo-chip is-active" data-filter="all"
-                        aria-pressed="true">All<span class="photo-chip-count">32</span></button>
-                    <button type="button" class="photo-chip" data-filter="kgp"
-                        aria-pressed="false">Kharagpur<span class="photo-chip-count">21</span></button>
-                    <button type="button" class="photo-chip" data-filter="roorkee"
-                        aria-pressed="false">Roorkee<span class="photo-chip-count">6</span></button>
-                    <button type="button" class="photo-chip" data-filter="delhi"
-                        aria-pressed="false">Delhi NCR<span class="photo-chip-count">3</span></button>
-                    <button type="button" class="photo-chip" data-filter="other"
-                        aria-pressed="false">Elsewhere<span class="photo-chip-count">2</span></button>
-                </div>
+                <div class="photo-all-scope">
+                <div class="photo-all-sentinel" aria-hidden="true"></div>
+                <div class="photo-all-header scroll-animate">
+                    <div class="photo-gallery-head photo-gallery-head-all">
+                        <h2 class="type-section font-bold themed-text-primary themed-accent">All Photos</h2>
+                    </div>
+                    <div class="photo-filters" role="group" aria-label="Filter photos by place">
+                        <button type="button" class="photo-chip is-active" data-filter="all"
+                            aria-pressed="true">All<span class="photo-chip-count">32</span></button>
+                        <button type="button" class="photo-chip" data-filter="kgp"
+                            aria-pressed="false">Kharagpur<span class="photo-chip-count">21</span></button>
+                        <button type="button" class="photo-chip" data-filter="roorkee"
+                            aria-pressed="false">Roorkee<span class="photo-chip-count">6</span></button>
+                        <button type="button" class="photo-chip" data-filter="delhi"
+                            aria-pressed="false">Delhi NCR<span class="photo-chip-count">3</span></button>
+                        <button type="button" class="photo-chip" data-filter="other"
+                            aria-pressed="false">Elsewhere<span class="photo-chip-count">2</span></button>
+                    </div>
                 </div>
                 <p class="visually-hidden" aria-live="polite" id="photo-filter-status"></p>
                 <div class="photo-grid" id="photo-grid">
@@ -1077,6 +1079,7 @@
                         </figcaption>
                     </figure>
                 </div>
+                </div>
 
                 <div class="photo-cta scroll-animate">
                     <p class="photo-cta-title themed-text-primary">There's more where these came from.</p>
@@ -1087,18 +1090,25 @@
                         <a href="https://500px.com/p/ranjansarkar" target="_blank" rel="noopener" class="photo-profile-btn">
                             <i class="fa-brands fa-500px" aria-hidden="true"></i>500px</a>
                     </div>
-                    <p class="photo-credit">All photos &copy; Ranjan Sarkar, from my <a href="https://unsplash.com/@ranjansarkar"
-                            target="_blank" rel="noopener" class="themed-text-primary text-accent font-medium">Unsplash</a> and <a
-                            href="https://500px.com/p/ranjansarkar" target="_blank" rel="noopener"
-                            class="themed-text-primary text-accent font-medium">500px</a> profiles.</p>
-                    <p class="photo-credit photo-music-credit">Slideshow music: &ldquo;In This Moment&rdquo;, &ldquo;Wildflowers&rdquo; and
-                        &ldquo;With These Hands&rdquo; by Scott Buckley, released under <a href="https://creativecommons.org/licenses/by/4.0/"
-                            target="_blank" rel="noopener" class="themed-text-primary text-accent font-medium">CC BY 4.0</a>
-                        (<a href="https://www.scottbuckley.com.au" target="_blank" rel="noopener"
-                            class="themed-text-primary text-accent font-medium">www.scottbuckley.com.au</a>); Satie&rsquo;s Gymnop&eacute;die
-                        No. 1 played by Robin Alciatore and Debussy&rsquo;s Clair de lune played by Laurens Goedhart, public-domain
-                        recordings from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener"
-                            class="themed-text-primary text-accent font-medium">Wikimedia Commons</a>.</p>
+                    <div class="photo-credits-wrap">
+                        <button type="button" class="photo-credits-trigger" aria-describedby="photo-credits-popover">
+                            <i class="fa-regular fa-copyright" aria-hidden="true"></i>Credits &amp; licensing
+                        </button>
+                        <div class="photo-credits-popover" id="photo-credits-popover" role="tooltip">
+                            <p class="photo-credit">All photos &copy; Ranjan Sarkar, from my <a href="https://unsplash.com/@ranjansarkar"
+                                    target="_blank" rel="noopener" class="themed-text-primary text-accent font-medium">Unsplash</a> and <a
+                                    href="https://500px.com/p/ranjansarkar" target="_blank" rel="noopener"
+                                    class="themed-text-primary text-accent font-medium">500px</a> profiles.</p>
+                            <p class="photo-credit photo-music-credit">Slideshow music: &ldquo;In This Moment&rdquo;, &ldquo;Wildflowers&rdquo; and
+                                &ldquo;With These Hands&rdquo; by Scott Buckley, released under <a href="https://creativecommons.org/licenses/by/4.0/"
+                                    target="_blank" rel="noopener" class="themed-text-primary text-accent font-medium">CC BY 4.0</a>
+                                (<a href="https://www.scottbuckley.com.au" target="_blank" rel="noopener"
+                                    class="themed-text-primary text-accent font-medium">www.scottbuckley.com.au</a>); Satie&rsquo;s Gymnop&eacute;die
+                                No. 1 played by Robin Alciatore and Debussy&rsquo;s Clair de lune played by Laurens Goedhart, public-domain
+                                recordings from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener"
+                                    class="themed-text-primary text-accent font-medium">Wikimedia Commons</a>.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

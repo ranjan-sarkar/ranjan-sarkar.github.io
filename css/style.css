@@ -1153,12 +1153,19 @@ html.header-enter header.sticky > .container > .h-16 {
     transform: none;
 }
 
-/* Backdrop blur sits on header::before instead of header itself, so child floating panels
-   (.ta-dropdown-menu, .mobile-nav) are not trapped in a backdrop-filter root and can blur
-   the scrolling page cleanly behind them. */
+/* Backdrop blur sits on header::before (z-index: 0, below header > .container at z-index: 1)
+   instead of header itself, so child floating panels (.ta-dropdown-menu, .mobile-nav) are not
+   trapped in a backdrop-filter root and can blur the scrolling page cleanly behind them.
+   z-index: 0 + translateZ(0) keeps the layer from dropping out or painting behind body when
+   switching to sub-pages (especially during the html.header-enter transform). */
 header {
     background-color: transparent;
     border-bottom: 0;
+}
+
+header > .container {
+    position: relative;
+    z-index: 1;
 }
 
 /* Frosted glass where the device can afford it; lightweight devices get a solid background (below) */
@@ -1166,16 +1173,17 @@ header::before {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: 0;
     pointer-events: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    background-color: rgba(255, 255, 255, 0.8);
+    transform: translateZ(0);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    background-color: rgba(255, 255, 255, 0.82);
     border-bottom: 1px solid var(--border-light);
 }
 
 .dark header::before {
-    background-color: rgba(15, 23, 42, 0.8);
+    background-color: rgba(15, 23, 42, 0.82);
     border-bottom-color: var(--border-dark);
 }
 
@@ -1256,6 +1264,7 @@ header .mobile-nav {
     top: calc(100% - 1px);
     left: 0;
     right: 0;
+    z-index: 2;
     max-height: calc(100vh - 4rem - var(--header-extra));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1986,16 +1995,25 @@ html.lenis body {
     pointer-events: none;
 }
 
-/* Animation for sections on scroll */
+/* Animation for sections on scroll: subtle distance, silky exponential deceleration */
 .scroll-animate {
     opacity: 0;
-    transform: translateY(30px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    transform: translate3d(0, 18px, 0);
+    transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.88s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .scroll-animate.visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scroll-animate {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
 }
 
 /* the page behind an open popup stays put (main.js adds the class); the gutter keeps the
@@ -3278,13 +3296,18 @@ footer .social-icon-link:focus-visible::before {
       js/main.js adds .reveal-child and a --reveal-delay to each item. The animation only fills
       "backwards" (before it starts), so the cards' own hover lift keeps working afterwards. */
 .scroll-animate.visible .reveal-child {
-    animation: reveal-up 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+    animation: reveal-up 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) backwards;
 }
 
 @keyframes reveal-up {
     from {
         opacity: 0;
-        transform: translateY(18px);
+        transform: translate3d(0, 14px, 0) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -7234,6 +7257,132 @@ body[data-page="photography"] img {
 }
 
 /* Gallery heading and filter chips */
+.photo-all-sentinel {
+    height: 1px;
+    margin-bottom: -1px;
+    pointer-events: none;
+}
+
+.photo-all-header {
+    position: relative;
+    z-index: 30;
+}
+
+/* When the sidebar layout is on (wide screens, top header hidden), dock "All Photos" + filter pills
+   cleanly at the top while scrolling through the gallery. */
+@media (min-width: 1280px) {
+    html.layout-sidebar body[data-page="photography"] main {
+        overflow-x: clip;
+    }
+
+    html.layout-sidebar .photo-all-header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        /* avoid keeping a transform that can fight sticky positioning once revealed */
+        transform: none;
+        padding: 1.25rem 0;
+        margin-bottom: 1.5rem;
+        transition: padding 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                    margin-bottom 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                    opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.layout-sidebar .photo-all-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: calc(100vw - var(--side-w));
+        transform: translateX(-50%) translateY(-8px);
+        z-index: -1;
+        pointer-events: none;
+        background-color: rgba(255, 255, 255, 0.78);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.18);
+        opacity: 0;
+        transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.layout-sidebar.dark .photo-all-header::before {
+        background-color: rgba(15, 23, 42, 0.78);
+        border-bottom-color: rgba(148, 163, 184, 0.2);
+        box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    html.layout-sidebar.perf-lite .photo-all-header::before {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: rgba(255, 255, 255, 0.96);
+    }
+
+    html.layout-sidebar.perf-lite.dark .photo-all-header::before {
+        background-color: rgba(15, 23, 42, 0.96);
+    }
+
+    html.layout-sidebar .photo-all-header .photo-gallery-head-all {
+        text-align: left;
+        margin-bottom: 0;
+    }
+
+    html.layout-sidebar .photo-all-header .photo-gallery-head-all h2 {
+        margin-bottom: 0;
+        white-space: nowrap;
+        transition: font-size 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.layout-sidebar .photo-all-header .photo-filters {
+        justify-content: flex-end;
+        margin-bottom: 0;
+        gap: 0.45rem;
+    }
+
+    html.layout-sidebar .photo-all-header .photo-chip {
+        padding: 0.45rem 0.95rem;
+        font-size: 0.9rem;
+        transition: background-color 0.25s ease,
+                    border-color 0.25s ease,
+                    color 0.25s ease,
+                    padding 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                    font-size 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.layout-sidebar .photo-all-header.is-stuck {
+        padding: 0.75rem 0;
+        margin-bottom: 1.75rem;
+    }
+
+    html.layout-sidebar .photo-all-header.is-stuck::before {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    html.layout-sidebar .photo-all-header.is-stuck .photo-gallery-head-all h2 {
+        font-size: 1.35rem;
+    }
+
+    html.layout-sidebar .photo-all-header.is-stuck .photo-chip {
+        padding: 0.35rem 0.85rem;
+        font-size: 0.84rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html.layout-sidebar .photo-all-header,
+        html.layout-sidebar .photo-all-header::before,
+        html.layout-sidebar .photo-all-header .photo-gallery-head-all h2,
+        html.layout-sidebar .photo-all-header .photo-chip {
+            transition: none;
+        }
+    }
+}
+
 .photo-gallery-head {
     text-align: center;
     margin-bottom: 1.5rem;
@@ -7341,24 +7490,71 @@ body[data-page="photography"] img {
     margin: 0 0 2rem;
 }
 
+/* Editorial scroll reveal: subtle print-rise + curtain wipe + gentle settle zoom */
+.photo-reveal-ready .photo-item {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.photo-reveal-ready .photo-item .photo-frame {
+    clip-path: inset(6% 0 0 0 round 0.3rem);
+    transition: clip-path 0.88s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.photo-reveal-ready .photo-item:not(.is-revealed) .photo-frame img {
+    transform: scale(1.06);
+}
+
+.photo-reveal-ready .photo-item .photo-frame img {
+    transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.photo-reveal-ready .photo-item figcaption {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--reveal-delay, 0ms) + 80ms),
+                transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--reveal-delay, 0ms) + 80ms);
+}
+
+.photo-reveal-ready .photo-item.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+.photo-reveal-ready .photo-item.is-revealed .photo-frame {
+    clip-path: inset(0% 0 0 0 round 0.3rem);
+}
+
+.photo-reveal-ready .photo-item.is-revealed .photo-frame:hover img,
+.photo-reveal-ready .photo-item.is-revealed .photo-frame:focus-visible img {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0ms;
+}
+
+.photo-reveal-ready .photo-item.is-revealed figcaption {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
 .photo-item[hidden] {
     display: none;
 }
 
 .photo-item.is-entering {
-    animation: photo-enter 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;
-    animation-delay: calc(min(var(--i, 0), 8) * 45ms);
+    animation: photo-enter 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(min(var(--i, 0), 6) * 45ms);
 }
 
 @keyframes photo-enter {
     from {
         opacity: 0;
-        transform: translateY(14px) scale(0.98);
+        transform: translate3d(0, 16px, 0) scale(0.985);
     }
 
     to {
         opacity: 1;
-        transform: none;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -7439,8 +7635,9 @@ body[data-page="photography"] img {
 }
 
 .photo-credit {
-    margin-top: 1.5rem;
-    font-size: 0.8rem;
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.55;
     color: var(--text-light-secondary);
 }
 
@@ -7449,9 +7646,120 @@ body[data-page="photography"] img {
 }
 
 .photo-music-credit {
-    max-width: 46rem;
-    margin: 0.5rem auto 0;
-    line-height: 1.6;
+    margin-top: 0.55rem;
+}
+
+.photo-credits-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+}
+
+.photo-credits-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    background-color: var(--bg-light-secondary);
+    color: var(--text-light-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.dark .photo-credits-trigger {
+    border-color: var(--border-dark);
+    background-color: var(--bg-dark-secondary);
+    color: var(--text-dark-secondary);
+}
+
+.photo-credits-wrap:hover .photo-credits-trigger,
+.photo-credits-wrap:focus-within .photo-credits-trigger {
+    border-color: rgba(79, 70, 229, 0.4);
+    color: var(--accent-light);
+}
+
+.dark .photo-credits-wrap:hover .photo-credits-trigger,
+.dark .photo-credits-wrap:focus-within .photo-credits-trigger {
+    border-color: rgba(129, 140, 248, 0.45);
+    color: var(--accent-dark);
+}
+
+.photo-credits-trigger:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
+}
+
+.photo-credits-popover {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.6rem);
+    z-index: 35;
+    width: min(30rem, calc(100vw - 2rem));
+    padding: 0.95rem 1.15rem;
+    border: 1px solid var(--glass-border);
+    border-radius: 1rem;
+    background-color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: var(--glass-highlight), 0 18px 36px -16px rgba(15, 23, 42, 0.25);
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 0s linear 0.22s;
+}
+
+/* invisible hover bridge so moving the cursor from the button into the popover keeps it open */
+.photo-credits-popover::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 0.75rem;
+}
+
+.dark .photo-credits-popover {
+    border-color: var(--glass-border);
+    background-color: rgba(15, 23, 42, 0.9);
+    box-shadow: var(--glass-highlight), 0 20px 40px -16px rgba(0, 0, 0, 0.7);
+}
+
+.perf-lite .photo-credits-popover {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--bg-light-secondary);
+}
+
+.perf-lite.dark .photo-credits-popover {
+    background-color: var(--bg-dark-secondary);
+}
+
+.photo-credits-wrap:hover .photo-credits-popover,
+.photo-credits-wrap:focus-within .photo-credits-popover {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-credits-popover {
+        transition: none;
+    }
 }
 
 

@@ -29,8 +29,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('photo-filter-status');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // --- Gallery scroll reveal ---
+    // Photos rise smoothly with a subtle curtain wipe as they enter the viewport.
+    // Reduced-motion users (and browsers without IntersectionObserver) see every photo straight away.
+    let photoRevealObserver = null;
+    const initPhotoReveal = () => {
+        if (reduceMotion.matches || !('IntersectionObserver' in window)) {
+            items.forEach((item) => item.classList.add('is-revealed'));
+            return;
+        }
+        grid.classList.add('photo-reveal-ready');
+        photoRevealObserver = new IntersectionObserver((entries) => {
+            let batch = 0;
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                el.style.setProperty('--reveal-delay', `${Math.min(batch++, 4) * 65}ms`);
+                el.classList.add('is-revealed');
+                photoRevealObserver.unobserve(el);
+            });
+        }, { threshold: 0.05, rootMargin: '0px 0px -5% 0px' });
+        items.forEach((item) => photoRevealObserver.observe(item));
+    };
+    initPhotoReveal();
+
+    // --- Sticky "All Photos" bar when sidebar layout is active ---
+    // A 1px sentinel just above .photo-all-header tells CSS when the header has docked at the top,
+    // switching it from an open centred heading to a sleek frosted single-row bar.
+    const allHeader = document.querySelector('.photo-all-header');
+    const allSentinel = document.querySelector('.photo-all-sentinel');
+    if (allHeader && allSentinel && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+            const stuck = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            allHeader.classList.toggle('is-stuck', stuck);
+        }, { threshold: 0 }).observe(allSentinel);
+    }
+
     // --- Filters ---
     const applyFilter = (filter) => {
+        const shouldScrollToResults = Boolean(
+            allHeader && allSentinel && allHeader.classList.contains('is-stuck')
+        );
         chips.forEach((c) => {
             const on = c.dataset.filter === filter;
             c.classList.toggle('is-active', on);
@@ -42,6 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
             item.hidden = !show;
             if (show) {
                 item.style.setProperty('--i', String(shown++));
+                if (photoRevealObserver) {
+                    item.classList.add('is-revealed');
+                    photoRevealObserver.unobserve(item);
+                }
                 // replay the fade-in for the photos that stay
                 item.classList.remove('is-entering');
                 void item.offsetWidth;
@@ -49,6 +92,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         if (status) status.textContent = `Showing ${shown} photo${shown === 1 ? '' : 's'}`;
+        if (shouldScrollToResults) {
+            requestAnimationFrame(() => {
+                if (typeof window.siteScrollTo === 'function') {
+                    window.siteScrollTo(allSentinel);
+                } else {
+                    allSentinel.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+                }
+            });
+        }
     };
 
     chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter)));
