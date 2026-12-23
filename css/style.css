@@ -801,15 +801,10 @@ body {
     }
 }
 
-/* Home: Resume button. On hover a drop of the deeper accent colour spreads from where the pointer
-   came in until it fills the button, and drains out where the pointer leaves (--drop-x / --drop-y,
-   set by js/main.js; the centre for keyboard focus). Meanwhile the label slides left and a chevron
-   springs in, and the button lifts a little with a soft accent shadow; it presses in on click.
+/* Home: Resume button. On hover the colour drop (below) fills it while the label slides left and a
+   chevron springs in, and the button lifts a little with a soft accent shadow; it presses in on click.
    The button keeps its width throughout, so the icons beside it never move. */
 .resume-btn {
-    position: relative;
-    isolation: isolate;   /* keeps the drop behind the label but above the button's own colour */
-    overflow: hidden;
     display: inline-flex;
     align-items: center;
     padding: 0.75rem 1.5rem;
@@ -821,7 +816,31 @@ body {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, background-color 0.4s ease;
 }
 
-.resume-btn::before {
+/* The colour drop, shared by the main buttons: Resume (home and sidebar), Older news, the talk cards'
+   and Background page buttons, the Unsplash / 500px links and the publication links. On hover a drop
+   of --drop-color spreads from where the pointer came in until it fills the button, and drains out
+   where the pointer leaves (--drop-x / --drop-y, set by js/main.js; the centre for keyboard focus).
+   Solid buttons fill with the deeper accent; outlined ones with the accent, and their text flips. */
+:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
+    --drop-color: var(--accent-light);
+    position: relative;
+    isolation: isolate;   /* keeps the drop behind the label but above the button's own colour */
+    overflow: hidden;
+}
+
+.dark :is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
+    --drop-color: var(--accent-dark);
+}
+
+body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
+    --drop-color: var(--accent-hover-light);
+}
+
+.dark body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
+    --drop-color: var(--accent-hover-dark);
+}
+
+:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
     content: '';
     position: absolute;
     left: var(--drop-x, 50%);
@@ -830,18 +849,19 @@ body {
     width: 250%;   /* reaches every corner from any starting point */
     aspect-ratio: 1;
     border-radius: 50%;
-    background-color: var(--accent-hover-light);
+    background-color: var(--drop-color);
     transform: translate(-50%, -50%) scale(0);
     transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.resume-btn:hover::before,
-.resume-btn:focus-visible::before {
+:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)):is(:hover, :focus-visible)::before {
     transform: translate(-50%, -50%) scale(1);
 }
 
-.dark .resume-btn::before {
-    background-color: var(--accent-hover-dark);
+@media (prefers-reduced-motion: reduce) {
+    :is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
+        transition: none;
+    }
 }
 
 .resume-btn-label,
@@ -899,7 +919,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .resume-btn::before,
     .resume-btn-label,
     .resume-btn-icon {
         transition: none;
@@ -1724,7 +1743,7 @@ header .ta-dropdown-menu {
 .bg-secondary-btn:hover,
 .bg-secondary-btn:focus-visible {
     border-color: var(--accent-light);
-    color: var(--accent-light);
+    color: #ffffff;
 }
 
 .dark .bg-secondary-btn {
@@ -1736,7 +1755,7 @@ header .ta-dropdown-menu {
 .dark .bg-secondary-btn:hover,
 .dark .bg-secondary-btn:focus-visible {
     border-color: var(--accent-dark);
-    color: var(--accent-dark);
+    color: var(--bg-dark-primary);
 }
 
 /* Action buttons (Download CV, Back to Portfolio, the poster card's View Poster / Read the Paper):
@@ -1781,7 +1800,16 @@ header .ta-dropdown-menu {
 .action-btn-outline:hover,
 .action-btn-outline:focus-visible {
     border-color: var(--accent-light);
-    color: var(--accent-light);
+    color: #ffffff;
+}
+
+/* solid ones keep their own colour under the spreading drop */
+.action-btn.themed-accent-bg-hover:hover {
+    background-color: var(--accent-light);
+}
+
+.dark .action-btn.themed-accent-bg-hover:hover {
+    background-color: var(--accent-dark);
 }
 
 .dark .action-btn:hover,
@@ -1792,7 +1820,7 @@ header .ta-dropdown-menu {
 .dark .action-btn-outline:hover,
 .dark .action-btn-outline:focus-visible {
     border-color: var(--accent-dark);
-    color: var(--accent-dark);
+    color: var(--bg-dark-primary);
 }
 
 /* The talk cards' buttons (View Poster / Read the Paper): the whole button lifts a little as one
@@ -2596,8 +2624,8 @@ html.modal-open {
 
 .news-more-btn:hover,
 .news-more-btn:focus-visible {
-    border-color: rgba(79, 70, 229, 0.45);
-    color: var(--accent-light);
+    border-color: var(--accent-light);
+    color: #ffffff;   /* on the colour drop */
     box-shadow: 0 8px 18px -12px rgba(79, 70, 229, 0.5);
     outline: none;
 }
@@ -2608,7 +2636,7 @@ html.modal-open {
 
 .news-more-btn:hover .news-more-count,
 .news-more-btn:focus-visible .news-more-count {
-    background-color: rgba(79, 70, 229, 0.12);
+    background-color: rgba(255, 255, 255, 0.2);
 }
 
 .dark .news-more::before {
@@ -2631,8 +2659,8 @@ html.modal-open {
 
 .dark .news-more-btn:hover,
 .dark .news-more-btn:focus-visible {
-    border-color: rgba(129, 140, 248, 0.5);
-    color: var(--accent-dark);
+    border-color: var(--accent-dark);
+    color: var(--bg-dark-primary);
     box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.6);
 }
 
@@ -2642,7 +2670,7 @@ html.modal-open {
 
 .dark .news-more-btn:hover .news-more-count,
 .dark .news-more-btn:focus-visible .news-more-count {
-    background-color: rgba(129, 140, 248, 0.16);
+    background-color: rgba(15, 23, 42, 0.15);
 }
 
 /* ---------- Publication cards (publications.html) ---------- */
@@ -2819,8 +2847,7 @@ html.modal-open {
 .pub-link:hover,
 .pub-link:focus-visible {
     border-color: var(--accent-light);
-    background-color: var(--accent-light);
-    color: #ffffff;
+    color: #ffffff;   /* on the colour drop */
     transform: translateY(-1px);
 }
 
@@ -2832,7 +2859,6 @@ html.modal-open {
 .dark .pub-link:hover,
 .dark .pub-link:focus-visible {
     border-color: var(--accent-dark);
-    background-color: var(--accent-dark);
     color: var(--bg-dark-primary);
 }
 
@@ -6260,13 +6286,13 @@ body[data-page="photography"] img {
 .photo-profile-btn:focus-visible {
     transform: translateY(-2px);
     border-color: var(--accent-light);
-    color: var(--accent-light);
+    color: #ffffff;   /* on the colour drop */
 }
 
 .dark .photo-profile-btn:hover,
 .dark .photo-profile-btn:focus-visible {
     border-color: var(--accent-dark);
-    color: var(--accent-dark);
+    color: var(--bg-dark-primary);
 }
 
 .photo-profile-btn.is-primary {
@@ -6282,13 +6308,11 @@ body[data-page="photography"] img {
 
 .photo-profile-btn.is-primary:hover,
 .photo-profile-btn.is-primary:focus-visible {
-    background-color: var(--accent-hover-light);
     color: #ffffff;
 }
 
 .dark .photo-profile-btn.is-primary:hover,
 .dark .photo-profile-btn.is-primary:focus-visible {
-    background-color: var(--accent-hover-dark);
     color: #ffffff;
 }
 
@@ -9116,17 +9140,21 @@ body[data-page="photography"] img {
     font-family: var(--font-sans);
     font-weight: 600;
     text-decoration: none;
-    transition: background-color 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.2s ease, color 0.3s ease, transform 0.2s ease;
 }
 
 .side-cv:hover {
-    background-color: var(--accent-hover-light);
     transform: translateY(-1px);
 }
 
 .dark .side-cv {
     background-color: var(--accent-dark);
     color: #0f172a;
+}
+
+.dark .side-cv:hover,
+.dark .side-cv:focus-visible {
+    color: #ffffff;   /* on the deeper colour drop */
 }
 
 .side-buttons {

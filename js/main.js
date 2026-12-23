@@ -609,14 +609,15 @@ const markMatches = (text, pattern, className = '') => {
         themeToggle.classList.add('is-spinning');
     });
 
-    // --- Home: Resume button ---
-    // The colour drop spreads from where the pointer enters and drains where it leaves (.resume-btn in style.css)
-    const resumeButton = document.querySelector('.resume-btn');
-    ['pointerenter', 'pointerleave'].forEach((type) => resumeButton?.addEventListener(type, (event) => {
-        const box = resumeButton.getBoundingClientRect();
-        resumeButton.style.setProperty('--drop-x', `${event.clientX - box.left}px`);
-        resumeButton.style.setProperty('--drop-y', `${event.clientY - box.top}px`);
-    }));
+    // --- Colour drop on the main buttons ---
+    // It spreads from where the pointer enters and drains where it leaves (same buttons as "The colour drop" in style.css)
+    document.querySelectorAll('.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)').forEach((button) => {
+        ['pointerenter', 'pointerleave'].forEach((type) => button.addEventListener(type, (event) => {
+            const box = button.getBoundingClientRect();
+            button.style.setProperty('--drop-x', `${event.clientX - box.left}px`);
+            button.style.setProperty('--drop-y', `${event.clientY - box.top}px`);
+        }));
+    });
 
     // --- Background curves on portrait screens ---
     // Split the background artwork into its two curve fans (top-right and bottom-left),
@@ -963,7 +964,9 @@ const markMatches = (text, pattern, className = '') => {
     };
 
     // The sidebar's accent bar flows from link to link (.side-indicator in style.css). The last key is
-    // kept for the tab, so on a new page the bar sets off from where it stood on the previous one.
+    // kept for the tab, so on a new page the bar stands where it stood on the previous one until the
+    // page change has finished on screen (heldKey), then sets off. Moving it at once would play the
+    // motion while the page is still being drawn and cross-faded, where nobody sees it.
     const sideNav = document.querySelector('.side-nav');
     const indicator = document.querySelector('.side-indicator');
     const moveIndicator = (key, animate) => {
@@ -989,15 +992,26 @@ const markMatches = (text, pattern, className = '') => {
             style.transition = '';
         }
     };
-    let indicatorReady = false;
+    let heldKey = null;
+    const holdIndicator = () => {
+        if (!indicator) return;
+        let previous = null;
+        try { previous = sessionStorage.getItem('sideNavKey'); } catch (e) { }
+        const known = [...sideNav.querySelectorAll('.side-link')].some((item) => item.dataset.nav === previous);
+        heldKey = known ? previous : currentPage;
+        moveIndicator(heldKey, false);
+        // in case the page-change event below never comes (older browsers, or it fired before this script)
+        setTimeout(releaseIndicator, 'onpagereveal' in window ? 1200 : 150);
+    };
+    const releaseIndicator = () => {
+        if (heldKey === null) return;
+        heldKey = null;
+        moveIndicator(activeNavKey, true);
+    };
     const flowIndicator = (key) => {
         if (!indicator) return;
-        try {
-            if (!indicatorReady) moveIndicator(sessionStorage.getItem('sideNavKey'), false);
-            sessionStorage.setItem('sideNavKey', key);
-        } catch (e) { }
-        indicatorReady = true;
-        moveIndicator(key, true);
+        try { sessionStorage.setItem('sideNavKey', key); } catch (e) { }
+        if (heldKey === null) moveIndicator(key, true);
     };
 
     const contactFooter = document.getElementById('contact');
@@ -1036,14 +1050,21 @@ const markMatches = (text, pattern, className = '') => {
     window.addEventListener('scroll', scheduleNavUpdate, { passive: true });
     window.addEventListener('resize', scheduleNavUpdate);
     window.addEventListener('hashchange', scheduleNavUpdate);
+    holdIndicator();   // reads the previous page's key before the next line replaces it
     updateActiveNavLink();
     if (indicator) {
-        // the panel appeared, or its links moved (window height, Photography link): follow without animating
-        new ResizeObserver(() => moveIndicator(activeNavKey, false)).observe(sideNav);
+        // the panel appeared, or its links moved (window height, Photography link, fonts): follow them
+        new ResizeObserver(() => moveIndicator(heldKey ?? activeNavKey, heldKey === null)).observe(sideNav);
+        // the new page is about to be shown: let go once its cross-fade is over (or, without one, after two frames)
+        window.addEventListener('pagereveal', (event) => {
+            const shown = event.viewTransition?.finished ?? Promise.resolve();
+            const release = () => requestAnimationFrame(() => requestAnimationFrame(releaseIndicator));
+            shown.then(release, release);
+        });
         // back / forward from the browser's page cache: set off from the page just left
         window.addEventListener('pageshow', (event) => {
             if (!event.persisted) return;
-            indicatorReady = false;
+            holdIndicator();
             flowIndicator(activeNavKey);
         });
     }
