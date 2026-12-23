@@ -423,6 +423,9 @@ const markMatches = (text, pattern, className = '') => {
         photoLink.dataset.nav = 'photography';
         photoLink.textContent = 'Photography';
         nav.insertBefore(photoLink, nav.querySelector('[data-nav="contact"]'));
+        const indicator = el('span', 'side-indicator');   // the bar beside the current link, moved by moveIndicator() below
+        indicator.setAttribute('aria-hidden', 'true');
+        nav.appendChild(indicator);
         panel.appendChild(nav);
 
         const actions = el('div', 'side-actions');
@@ -605,6 +608,15 @@ const markMatches = (text, pattern, className = '') => {
         void themeToggle.offsetWidth;
         themeToggle.classList.add('is-spinning');
     });
+
+    // --- Home: Resume button ---
+    // The colour drop spreads from where the pointer enters and drains where it leaves (.resume-btn in style.css)
+    const resumeButton = document.querySelector('.resume-btn');
+    ['pointerenter', 'pointerleave'].forEach((type) => resumeButton?.addEventListener(type, (event) => {
+        const box = resumeButton.getBoundingClientRect();
+        resumeButton.style.setProperty('--drop-x', `${event.clientX - box.left}px`);
+        resumeButton.style.setProperty('--drop-y', `${event.clientY - box.top}px`);
+    }));
 
     // --- Background curves on portrait screens ---
     // Split the background artwork into its two curve fans (top-right and bottom-left),
@@ -947,6 +959,45 @@ const markMatches = (text, pattern, className = '') => {
     const allNavLinks = document.querySelectorAll('header nav a[data-nav], .mobile-nav a[data-nav], .side-nav a[data-nav]');
     const setActiveNavLink = (key) => {
         allNavLinks.forEach((link) => link.classList.toggle('active', Boolean(key) && link.dataset.nav === key));
+        flowIndicator(key);
+    };
+
+    // The sidebar's accent bar flows from link to link (.side-indicator in style.css). The last key is
+    // kept for the tab, so on a new page the bar sets off from where it stood on the previous one.
+    const sideNav = document.querySelector('.side-nav');
+    const indicator = document.querySelector('.side-indicator');
+    const moveIndicator = (key, animate) => {
+        const link = [...sideNav.querySelectorAll('.side-link')].find((item) => item.dataset.nav === key);
+        if (!link || !link.offsetParent) {   // no link for this page, or it (or the whole panel) is not shown
+            indicator.classList.remove('is-shown');
+            return;
+        }
+        const centre = link.offsetTop + link.offsetHeight / 2;
+        const fromTop = `${centre}px`;
+        const fromBottom = `${sideNav.clientHeight - centre}px`;
+        const { style, classList } = indicator;
+        const wasShown = classList.contains('is-shown');
+        classList.add('is-shown');
+        if (style.getPropertyValue('--from-top') === fromTop && style.getPropertyValue('--from-bottom') === fromBottom) return;
+        const snap = !animate || !wasShown;
+        if (snap) style.transition = 'none';
+        classList.toggle('is-up', centre < parseFloat(style.getPropertyValue('--from-top')));
+        style.setProperty('--from-top', fromTop);
+        style.setProperty('--from-bottom', fromBottom);
+        if (snap) {
+            void indicator.offsetWidth;   // apply the jump before transitions come back
+            style.transition = '';
+        }
+    };
+    let indicatorReady = false;
+    const flowIndicator = (key) => {
+        if (!indicator) return;
+        try {
+            if (!indicatorReady) moveIndicator(sessionStorage.getItem('sideNavKey'), false);
+            sessionStorage.setItem('sideNavKey', key);
+        } catch (e) { }
+        indicatorReady = true;
+        moveIndicator(key, true);
     };
 
     const contactFooter = document.getElementById('contact');
@@ -986,6 +1037,16 @@ const markMatches = (text, pattern, className = '') => {
     window.addEventListener('resize', scheduleNavUpdate);
     window.addEventListener('hashchange', scheduleNavUpdate);
     updateActiveNavLink();
+    if (indicator) {
+        // the panel appeared, or its links moved (window height, Photography link): follow without animating
+        new ResizeObserver(() => moveIndicator(activeNavKey, false)).observe(sideNav);
+        // back / forward from the browser's page cache: set off from the page just left
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) return;
+            indicatorReady = false;
+            flowIndicator(activeNavKey);
+        });
+    }
 
     // --- Course Modal (TA page) ---
     const courseData = {

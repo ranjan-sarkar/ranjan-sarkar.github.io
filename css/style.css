@@ -801,11 +801,15 @@ body {
     }
 }
 
-/* Home: Resume button. On hover the label slides left to make room for an arrow that fades in,
-   and the button lifts a little with a soft accent shadow; it presses in on click.
+/* Home: Resume button. On hover a drop of the deeper accent colour spreads from where the pointer
+   came in until it fills the button, and drains out where the pointer leaves (--drop-x / --drop-y,
+   set by js/main.js; the centre for keyboard focus). Meanwhile the label slides left and a chevron
+   springs in, and the button lifts a little with a soft accent shadow; it presses in on click.
    The button keeps its width throughout, so the icons beside it never move. */
 .resume-btn {
     position: relative;
+    isolation: isolate;   /* keeps the drop behind the label but above the button's own colour */
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     padding: 0.75rem 1.5rem;
@@ -817,9 +821,32 @@ body {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, background-color 0.4s ease;
 }
 
+.resume-btn::before {
+    content: '';
+    position: absolute;
+    left: var(--drop-x, 50%);
+    top: var(--drop-y, 50%);
+    z-index: -1;
+    width: 250%;   /* reaches every corner from any starting point */
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--accent-hover-light);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.resume-btn:hover::before,
+.resume-btn:focus-visible::before {
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.dark .resume-btn::before {
+    background-color: var(--accent-hover-dark);
+}
+
 .resume-btn-label,
 .resume-btn-icon {
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
 }
 
 .resume-btn-icon {
@@ -827,12 +854,11 @@ body {
     right: 0.95rem;
     font-size: 0.8em;
     opacity: 0;
-    transform: translateX(-6px);
+    transform: translateX(-14px) scale(0.6);
 }
 
 .resume-btn:hover,
 .resume-btn:focus-visible {
-    background-color: var(--accent-hover-light);
     transform: translateY(-1px);
     box-shadow: 0 8px 16px -8px rgba(79, 70, 229, 0.5);
     outline: none;
@@ -865,7 +891,6 @@ body {
 
 .dark .resume-btn:hover,
 .dark .resume-btn:focus-visible {
-    background-color: var(--accent-hover-dark);
     box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.6);
 }
 
@@ -874,6 +899,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .resume-btn::before,
+    .resume-btn-label,
+    .resume-btn-icon {
+        transition: none;
+    }
+
     .resume-btn:hover,
     .resume-btn:focus-visible,
     .resume-btn:active,
@@ -8953,6 +8984,7 @@ body[data-page="photography"] img {
 
 /* Section links: one per row, a rounded highlight on hover and on the current section */
 .side-nav {
+    position: relative;   /* .side-indicator is placed inside it */
     display: flex;
     flex-direction: column;
     gap: 0.05rem;
@@ -8983,19 +9015,32 @@ body[data-page="photography"] img {
     transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* Current section: no filled background; a short accent bar grows in on the left, the label
-   turns the accent colour and slides a little to the right of it */
-.side-link::before {
-    content: '';
+/* Current section: no filled background; the label turns the accent colour and slides a little to
+   the right of a short accent bar. One bar serves all links and flows between them like a drop:
+   its leading edge runs ahead, so it stretches, and the trailing edge catches up. js/main.js sets
+   --from-top / --from-bottom (the current link's centre, from the nav's top and bottom edges) and
+   .is-up when it moves upwards. */
+.side-indicator {
+    --lead: 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    --trail: 0.62s cubic-bezier(0.6, 0, 0.15, 1);
     position: absolute;
     left: 0.25rem;
-    top: 50%;
+    top: calc(var(--from-top, 0px) - 0.55rem);
+    bottom: calc(var(--from-bottom, 0px) - 0.55rem);
     width: 3px;
-    height: 1.1rem;
     border-radius: 999px;
     background-color: var(--accent-light);
-    transform: translateY(-50%) scaleY(0);
-    transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+    opacity: 0;
+    pointer-events: none;
+    transition: top var(--trail), bottom var(--lead), opacity 0.2s ease;
+}
+
+.side-indicator.is-up {
+    transition: top var(--lead), bottom var(--trail), opacity 0.2s ease;
+}
+
+.side-indicator.is-shown {
+    opacity: 1;
 }
 
 .side-link:hover,
@@ -9012,10 +9057,6 @@ body[data-page="photography"] img {
     font-weight: 600;
 }
 
-.side-link.active::before {
-    transform: translateY(-50%) scaleY(1);
-}
-
 /* the Photography link is hidden (js/main.js) when the panel is too short to fit it */
 .side-link[hidden] {
     display: none;
@@ -9025,7 +9066,7 @@ body[data-page="photography"] img {
     color: var(--text-dark-secondary);
 }
 
-.dark .side-link::before {
+.dark .side-indicator {
     background-color: var(--accent-dark);
 }
 
@@ -9042,7 +9083,8 @@ body[data-page="photography"] img {
 
 @media (prefers-reduced-motion: reduce) {
     .side-link,
-    .side-link::before {
+    .side-indicator,
+    .side-indicator.is-up {
         transition: none;
     }
 }
