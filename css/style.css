@@ -801,7 +801,7 @@ body {
     }
 }
 
-/* Home: Resume button. On hover the colour drop (below) fills it while the label slides left and a
+/* Home: Resume button, and "Read paper" on the Publications page. On hover the colour drop (below) fills it while the label slides left and a
    chevron springs in, and the button lifts a little with a soft accent shadow; it presses in on click.
    The button keeps its width throughout, so the icons beside it never move. */
 .resume-btn {
@@ -2678,161 +2678,228 @@ html.modal-open {
 }
 
 /* ---------- Publication cards (publications.html) ---------- */
+/* A featured paper: the figure fills the left side on a tinted panel, the text sits beside it, and
+   the abstract opens in a strip along the bottom. On phones the figure is on top. */
 .pub-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    padding: 1.5rem 1.5rem 1.5rem 1.75rem;
-    border: 1px solid var(--glass-border);
-    border-radius: 1rem;
-    background-color: var(--glass-bg);
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    display: grid;
+    border: 1px solid var(--border-light);
+    border-radius: 1.25rem;
+    background-color: var(--bg-light-secondary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -20px rgba(15, 23, 42, 0.25);
     overflow: hidden;
-    transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-}
-
-/* accent strip down the left edge */
-.pub-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 4px;
-    background: linear-gradient(180deg, var(--accent-light), #38bdf8);
-}
-
-.pub-card:hover {
-    transform: translateY(-2px);
-    background-color: var(--glass-bg-hover);
-    border-color: var(--glass-border-hover);
-    box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
 }
 
 .dark .pub-card {
-    border-color: var(--glass-border);
-    background-color: var(--glass-bg);
-    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    border-color: var(--border-dark);
+    background-color: var(--bg-dark-secondary);
+    box-shadow: 0 12px 32px -20px rgba(0, 0, 0, 0.7);
 }
 
-.dark .pub-card::before {
-    background: linear-gradient(180deg, var(--accent-dark), #38bdf8);
+.pub-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(79, 70, 229, 0.5);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 22px 40px -22px rgba(15, 23, 42, 0.35);
 }
 
 .dark .pub-card:hover {
-    background-color: var(--glass-bg-hover);
-    border-color: var(--glass-border-hover);
-    box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
+    border-color: rgba(129, 140, 248, 0.55);
+    box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.85);
 }
 
-@media (min-width: 768px) {
-    .pub-card {
-        flex-direction: row;
-        align-items: center;   /* figure sits in the vertical middle of the card */
-        gap: 2rem;
-        padding: 1.75rem 2rem 1.75rem 2.25rem;
-    }
-}
-
+/* Paper figures are drawn on white; multiply lets the panel's tint show through that white. The
+   panel stays light in the dark theme, so the figure's dark lines remain readable. */
 .pub-figure {
-    display: block;
-    flex-shrink: 0;
-    width: 100%;
-    max-width: 28rem;
-    margin: 0 auto;
-    padding: 0.75rem;
-    border: 1px solid var(--border-light);
-    border-radius: 0.75rem;
-    background-color: #ffffff;   /* paper figures are drawn on white, in both themes */
-    overflow: hidden;
+    display: grid;
+    place-items: center;
+    padding: 1.75rem 1.5rem;
+    background-color: #eef1fa;
+    overflow: hidden;   /* the zoomed figure stays in its panel */
 }
 
 .dark .pub-figure {
-    border-color: var(--border-dark);
+    background-color: #dfe4f1;
 }
 
-@media (min-width: 768px) {
-    .pub-figure {
-        width: 20rem;
-        margin: 0;
-    }
+.pub-figure:focus-visible {
+    outline: 3px solid var(--accent-light);
+    outline-offset: -3px;   /* the card clips anything outside it */
 }
 
 .pub-figure img {
     display: block;
     width: 100%;
+    max-width: 36rem;
     height: auto;
-    transition: transform 0.4s ease;
+    mix-blend-mode: multiply;
+    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .pub-card:hover .pub-figure img {
-    transform: scale(1.04);
+    transform: scale(1.1);
 }
 
+.pub-body {
+    min-width: 0;
+    padding: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .pub-card {
+        grid-template-columns: 9fr 11fr;
+    }
+
+    .pub-body {
+        align-self: center;
+        padding: 2.25rem;
+    }
+}
+
+/* Venue and status on the left, the date with its calendar icon in the right corner */
 .pub-venue {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.35rem 0.8rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent-light);
-    background-color: rgba(79, 70, 229, 0.08);
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
 }
 
-.pub-venue::before {
-    content: '';
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 9999px;
-    background-color: currentColor;
-}
-
-.dark .pub-venue {
-    color: var(--accent-dark);
-    background-color: rgba(129, 140, 248, 0.14);
-}
-
-/* a long venue name can carry a short form (pub-venue-full / pub-venue-short) for phones */
-.pub-venue-short {
-    display: none;
-}
-
-/* phones: keep the venue on one line */
-@media (max-width: 480px) {
-    .pub-venue {
-        font-size: 0.75rem;
-        letter-spacing: 0.03em;
-        padding: 0.35rem 0.7rem;
-    }
-
-    .pub-venue-full {
-        display: none;
-    }
-
-    .pub-venue-short {
-        display: inline;
-    }
+.pub-venue > span + span:not(.pub-date)::before {
+    content: '\00b7';
+    margin: 0 0.45rem;
 }
 
 .pub-date {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-light-secondary);
+    margin-left: auto;
     white-space: nowrap;
 }
 
-.dark .pub-date {
-    color: var(--text-dark-secondary);
+.pub-date i {
+    margin-right: 0.45rem;
 }
 
-/* Paper / Poster / Code / Cite buttons */
+.pub-body h2 {
+    text-wrap: balance;
+}
+
+.pub-body h2 a {
+    transition: color 0.2s ease;
+}
+
+.pub-body h2 a:hover,
+.pub-body h2 a:focus-visible {
+    color: var(--accent-light);
+}
+
+.dark .pub-body h2 a:hover,
+.dark .pub-body h2 a:focus-visible {
+    color: var(--accent-dark);
+}
+
+.pub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+/* the same height and shape as "Read paper" beside them */
+.pub-actions .pub-link {
+    padding: 0.7rem 1.1rem;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+/* The abstract: a strip under both columns. It slides open where the browser can animate
+   <details> (::details-content), and opens at once elsewhere. */
+.pub-abstract {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border-light);
+    interpolate-size: allow-keywords;
+}
+
+.dark .pub-abstract {
+    border-top-color: var(--border-dark);
+}
+
+.pub-abstract summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.2s ease;
+}
+
+.pub-abstract summary::-webkit-details-marker {
+    display: none;
+}
+
+.pub-abstract summary:hover {
+    background-color: rgba(79, 70, 229, 0.05);
+}
+
+.dark .pub-abstract summary:hover {
+    background-color: rgba(129, 140, 248, 0.08);
+}
+
+.pub-abstract summary:focus-visible {
+    outline: 3px solid var(--accent-light);
+    outline-offset: -3px;
+}
+
+.pub-abstract summary i {
+    font-size: 0.75em;
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.pub-abstract[open] summary i {
+    transform: rotate(180deg);
+}
+
+.pub-abstract p {
+    padding: 0.25rem 1.5rem 1.5rem;
+}
+
+.pub-abstract::details-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), content-visibility 0.35s allow-discrete;
+}
+
+.pub-abstract[open]::details-content {
+    height: auto;
+}
+
+@media (min-width: 768px) {
+    .pub-abstract summary,
+    .pub-abstract p {
+        padding-left: 2.25rem;
+        padding-right: 2.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pub-card,
+    .pub-figure img,
+    .pub-abstract summary i,
+    .pub-abstract::details-content {
+        transition: none;
+    }
+
+    .pub-card:hover,
+    .pub-card:hover .pub-figure img {
+        transform: none;
+    }
+}
+
+/* Outlined link buttons (Poster, Cite ... on the Publications page, and the Background page) */
 .pub-link {
     display: inline-flex;
     align-items: center;
@@ -4735,8 +4802,6 @@ mark.course-hit {
     .social-icon-link,
     .research-card-icon,
     .news-more-btn,
-    .pub-venue,
-    .pub-date,
     .pub-link,
     .news-action,
     .news-new-tag,
@@ -6116,7 +6181,6 @@ footer .search-target {
 .perf-lite header .ta-dropdown-menu,
 .perf-lite header .mobile-nav,
 .perf-lite .research-card,
-.perf-lite .pub-card,
 .perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
 .perf-lite .talk-card,
@@ -6130,7 +6194,6 @@ footer .search-target {
 .perf-lite header .ta-dropdown-menu,
 .perf-lite header .mobile-nav,
 .perf-lite .research-card,
-.perf-lite .pub-card,
 .perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
 .perf-lite .talk-card,
@@ -6143,7 +6206,6 @@ footer .search-target {
 .perf-lite.dark header .ta-dropdown-menu,
 .perf-lite.dark header .mobile-nav,
 .perf-lite.dark .research-card,
-.perf-lite.dark .pub-card,
 .perf-lite.dark #course-grid .ta-card,
 .perf-lite.dark .ta-feature,
 .perf-lite.dark .talk-card,

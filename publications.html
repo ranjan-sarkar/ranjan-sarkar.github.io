@@ -278,48 +278,23 @@
                 <div class="space-y-8">
                     <!-- Paper: ICC 2027 -->
                     <article class="pub-card">
-                        <!-- Paper figure (teaser), centred beside the text; clicking it opens the paper -->
                         <a href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener" class="pub-figure" aria-label="Open the paper">
                             <img src="Content/pub_lqg_pomdp.webp" width="720" height="307" loading="lazy"
                                 alt="Proposed architecture: the control is estimated directly from past controls and measurements, without estimating the hidden state">
                         </a>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <span class="pub-venue"><span>Accepted at <span class="pub-venue-full">Indian Control Conference (ICC 2027)</span><span class="pub-venue-short">ICC 2027</span></span></span>
-                                <!-- <a class="themed-text-primary mt-1">arXiv:2607.12135</a> -->
-                                <span class="pub-date"><i class="fa-regular fa-calendar"></i>&nbsp; Sep 2026</span>
-                            </div>
-                            <h2 class="type-card-title font-serif italic themed-text-primary mt-3">
-                                LQG solution for POMDP without estimating states: A minimum variance approach
+                        <div class="pub-body">
+                            <p class="pub-venue themed-text-secondary"><span><span class="visually-hidden">Indian Control Conference, </span>ICC 2027</span><span>Accepted</span><span class="pub-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i>Sep 2026</span></p>
+                            <h2 class="type-title font-serif italic themed-text-primary">
+                                <a href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener">LQG solution for POMDP without estimating states: A minimum variance approach</a>
                             </h2>
-                            <p class="themed-text-primary mt-2">
-                                Ranjan Sarkar, Prabhat K. Mishra
-                            </p>
-                            <p class="themed-text-secondary mt-3">
-                                This work presents a minimum variance perspective to solve LQG-style POMDP problems without
-                                explicit state estimation.
-                            </p>
-                            <!-- <div class="publication-meta-grid mt-4">
-                                <div class="themed-bg-primary border themed-border rounded-lg p-3">
-                                    <p class="text-xs themed-text-secondary uppercase tracking-wide">Venue</p>
-                                    <p class="text-sm themed-text-primary mt-1">arXiv Preprint</p>
-                                </div>
-                                <div class="themed-bg-primary border themed-border rounded-lg p-3">
-                                    <p class="text-xs themed-text-secondary uppercase tracking-wide">Identifier</p>
-                                    <p class="text-sm themed-text-primary mt-1">arXiv:2607.12135</p>
-                                </div>
-                                <div class="themed-bg-primary border themed-border rounded-lg p-3">
-                                    <p class="text-xs themed-text-secondary uppercase tracking-wide">Category</p>
-                                    <p class="text-sm themed-text-primary mt-1">math.OC</p>
-                                </div>
-                            </div> -->
-                            <div class="mt-5 flex flex-wrap items-center gap-2">
-                                <a href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener" class="pub-link">
-                                    <i class="fa-regular fa-file-lines"></i>Paper</a>
-                                <a href="talks.html#talk-rsday-2026-poster" class="pub-link">
-                                    <i class="fa-regular fa-image"></i>Poster</a>
-                                <span class="pub-link is-disabled" title="Code will be released soon">
-                                    <i class="fa-solid fa-code"></i>Code (coming soon)</span>
+                            <p class="themed-text-primary mt-3">Ranjan Sarkar, Prabhat K. Mishra</p>
+                            <p class="themed-text-secondary mt-3">This work presents a minimum variance perspective to solve LQG-style POMDP problems without explicit state estimation.</p>
+                            <div class="pub-actions">
+                                <a href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener" class="resume-btn">
+                                    <span class="resume-btn-label">Read paper</span>
+                                    <i class="fa-solid fa-chevron-right resume-btn-icon" aria-hidden="true"></i>
+                                </a>
+                                <a href="talks.html#talk-rsday-2026-poster" class="pub-link"><i class="fa-regular fa-image" aria-hidden="true"></i>Poster</a>
                                 <button type="button" class="pub-link cite-trigger"
                                     data-cite-title="BibTeX Citation" data-bibtex="@article{ranjan2026_lqg,
     title={{LQG} solution for {POMDP} without estimating states: A minimum variance approach}, 
@@ -327,35 +302,47 @@
     journal={arXiv preprint arXiv:2607.12135},
     year={2026},
     url={https://arxiv.org/abs/2607.12135}
-}">
-                                    <i class="fa-solid fa-quote-right"></i>Cite</button>
+}"><i class="fa-solid fa-quote-right" aria-hidden="true"></i>Cite</button>
+                                <!-- when the code is out: <a href="CODE_URL" target="_blank" rel="noopener" class="pub-link"><i class="fa-solid fa-code" aria-hidden="true"></i>Code</a> -->
+                                <span class="pub-link is-disabled"><i class="fa-solid fa-code" aria-hidden="true"></i>Code soon</span>
                             </div>
                         </div>
+                        <details class="pub-abstract">
+                            <summary class="themed-text-primary">Abstract<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <p class="themed-text-secondary">This paper investigates the control of discrete-time linear time-invariant (LTI) systems subject to incomplete and corrupted measurements. Specifically, we focus on designing a Linear Quadratic Gaussian (LQG) controller without relying on explicit state estimation. By leveraging minimum variance duality, our approach allows the current control input to be represented as a linear function of available measurements and previously applied inputs, successfully reducing the task to a tractable deterministic optimization problem. We provide theoretical justification for this framework and demonstrate its practical effectiveness through numerical experiments.</p>
+                        </details>
                     </article>
                     <!--
-                    Template for adding a new paper (copy everything between the lines):
-                    - Figure: put the image in Content/ and set src, width and height (or delete the <a class="pub-figure"> block)
+                    Template for adding a new paper (copy everything between the lines, newest first):
+                    - Figure: put the image in Content/ and set src, width and height. Draw it on white: the panel tints it
                     - Keep class="pub-link cite-trigger" on the Cite button and set data-bibtex to that paper's BibTeX
-                    - For a link that isn't ready yet use: <span class="pub-link is-disabled">Code (coming soon)</span>
+                    - For a link that isn't ready yet use: <span class="pub-link is-disabled"><i class="fa-solid fa-code" aria-hidden="true"></i>Code soon</span>
                     ___________________________________________________________________________
                     <article class="pub-card">
                         <a href="PAPER_URL" target="_blank" rel="noopener" class="pub-figure" aria-label="Open the paper">
                             <img src="Content/FIGURE.webp" width="720" height="300" loading="lazy" alt="Short description of the figure">
                         </a>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <span class="pub-venue">Conference / Journal (Year)</span>
-                                <span class="pub-date"><i class="fa-regular fa-calendar"></i>&nbsp; Mon Year</span>
-                            </div>
-                            <h2 class="type-card-title font-serif italic themed-text-primary mt-3">Paper title</h2>
-                            <p class="themed-text-secondary mt-2"><span class="font-semibold themed-text-primary">Ranjan Sarkar</span>, Co-author</p>
+                        <div class="pub-body">
+                            <p class="pub-venue themed-text-secondary"><span>Conference / Journal Year</span><span>Accepted</span><span class="pub-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i>Mon Year</span></p>
+                            <h2 class="type-title font-serif italic themed-text-primary">
+                                <a href="PAPER_URL" target="_blank" rel="noopener">Paper title</a>
+                            </h2>
+                            <p class="themed-text-primary mt-3">Ranjan Sarkar, Co-author</p>
                             <p class="themed-text-secondary mt-3">One or two sentence summary.</p>
-                            <div class="mt-5 flex flex-wrap items-center gap-2">
-                                <a href="PAPER_URL" target="_blank" rel="noopener" class="pub-link"><i class="fa-regular fa-file-lines"></i>Paper</a>
-                                <a href="CODE_URL" target="_blank" rel="noopener" class="pub-link"><i class="fa-solid fa-code"></i>Code</a>
-                                <button type="button" class="pub-link cite-trigger" data-cite-title="BibTeX Citation" data-bibtex="@misc{yourkey,...}"><i class="fa-solid fa-quote-right"></i>Cite</button>
+                            <div class="pub-actions">
+                                <a href="PAPER_URL" target="_blank" rel="noopener" class="resume-btn">
+                                    <span class="resume-btn-label">Read paper</span>
+                                    <i class="fa-solid fa-chevron-right resume-btn-icon" aria-hidden="true"></i>
+                                </a>
+                                <a href="CODE_URL" target="_blank" rel="noopener" class="pub-link"><i class="fa-solid fa-code" aria-hidden="true"></i>Code</a>
+                                <button type="button" class="pub-link cite-trigger"
+                                    data-cite-title="BibTeX Citation" data-bibtex="@misc{yourkey,...}"><i class="fa-solid fa-quote-right" aria-hidden="true"></i>Cite</button>
                             </div>
                         </div>
+                        <details class="pub-abstract">
+                            <summary class="themed-text-primary">Abstract<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <p class="themed-text-secondary">Full abstract.</p>
+                        </details>
                     </article>
                     ___________________________________________________________________________
                     -->

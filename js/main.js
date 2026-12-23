@@ -2413,6 +2413,7 @@ const markMatches = (text, pattern, className = '') => {
             if (target.element.closest('.hidden-news-item')) {
                 expandOlderNews();   // the hit is in the collapsed older news: open it first
             }
+            target.element.closest('details')?.setAttribute('open', '');   // or in a closed abstract
             target.element.classList.add('search-target');
             // wait a frame so layout (fonts, scroll animations) has settled
             requestAnimationFrame(() => window.siteScrollTo(target.element, { block: 'center' }));
