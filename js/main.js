@@ -668,6 +668,19 @@ const markMatches = (text, pattern, className = '') => {
         window.addEventListener('pageshow', (event) => { if (event.persisted) button.classList.remove('is-lit'); });
     });
 
+    // The abstract on a publication card: its drop starts at the click (from the keyboard, at the centre)
+    document.querySelectorAll('.pub-abstract > summary').forEach((summary) => summary.addEventListener('click', (event) => {
+        const { style } = summary.parentElement;
+        if (!event.detail) {
+            style.removeProperty('--drop-x');
+            style.removeProperty('--drop-y');
+            return;
+        }
+        const box = summary.getBoundingClientRect();
+        style.setProperty('--drop-x', `${event.clientX - box.left}px`);
+        style.setProperty('--drop-y', `${event.clientY - box.top}px`);
+    }));
+
     // --- Background curves on portrait screens ---
     // Split the background artwork into its two curve fans (top-right and bottom-left),
     // each in its own SVG so CSS can pin it to its corner on phones (see style.css).

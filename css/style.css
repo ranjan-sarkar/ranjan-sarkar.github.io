@@ -2714,7 +2714,7 @@ html.modal-open {
 .pub-figure {
     display: grid;
     place-items: center;
-    padding: 1.25rem;
+    padding: 1rem;
     background-color: #eef1fa;
     overflow: hidden;   /* the zoomed figure stays in its panel */
 }
@@ -2731,7 +2731,7 @@ html.modal-open {
 .pub-figure img {
     display: block;
     width: 100%;
-    max-width: 36rem;
+    max-width: 17rem;
     height: auto;
     mix-blend-mode: multiply;
     transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -2748,7 +2748,7 @@ html.modal-open {
 
 @media (min-width: 768px) {
     .pub-card {
-        grid-template-columns: 2fr 3fr;
+        grid-template-columns: 1fr 2fr;
     }
 
     .pub-body {
@@ -2813,15 +2813,42 @@ html.modal-open {
     font-weight: 600;
 }
 
-/* The abstract: a strip under both columns. A quick slide open and closed (the row grows from 0fr to
-   1fr); browsers without ::details-content open it at once. */
+/* The abstract: a strip under both columns. As it opens, a soft drop of the accent spreads over it
+   from the click (--drop-x / --drop-y, js/main.js) and the text wipes in from the left; closing, the
+   drop drains back. The height slides (the row grows from 0fr to 1fr); browsers without
+   ::details-content open it at once. */
 .pub-abstract {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     grid-column: 1 / -1;
     border-top: 1px solid var(--border-light);
 }
 
 .dark .pub-abstract {
     border-top-color: var(--border-dark);
+}
+
+.pub-abstract::before {
+    content: '';
+    position: absolute;
+    left: var(--drop-x, 50%);
+    top: var(--drop-y, 1.4rem);
+    z-index: -1;
+    width: 250%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: rgba(79, 70, 229, 0.07);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.dark .pub-abstract::before {
+    background-color: rgba(129, 140, 248, 0.1);
+}
+
+.pub-abstract[open]::before {
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .pub-abstract summary {
@@ -2874,11 +2901,25 @@ html.modal-open {
 .pub-abstract::details-content {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.2s ease-out, content-visibility 0.2s allow-discrete;
+    transition: grid-template-rows 0.25s ease-out, content-visibility 0.25s allow-discrete;
 }
 
 .pub-abstract[open]::details-content {
     grid-template-rows: 1fr;
+}
+
+/* the wipe: a soft-edged mask, wider than the text, slides across it once */
+.pub-abstract[open] p {
+    -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+    animation: pub-abstract-wipe 0.5s ease-out;
+}
+
+@keyframes pub-abstract-wipe {
+    from {
+        -webkit-mask-position: 100% 0;
+        mask-position: 100% 0;
+    }
 }
 
 @media (min-width: 768px) {
@@ -2892,9 +2933,14 @@ html.modal-open {
 @media (prefers-reduced-motion: reduce) {
     .pub-card,
     .pub-figure img,
+    .pub-abstract::before,
     .pub-abstract summary i,
     .pub-abstract::details-content {
         transition: none;
+    }
+
+    .pub-abstract[open] p {
+        animation: none;
     }
 
     .pub-card:hover,
