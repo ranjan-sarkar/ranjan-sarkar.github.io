@@ -816,31 +816,35 @@ body {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, background-color 0.4s ease;
 }
 
-/* The colour drop, shared by the main buttons: Resume (home and sidebar), Older news, the talk cards'
+/* The colour drop, shared by the main buttons: Resume (home and sidebar), the course
+   pages' official page link, Older news, the talk cards'
    and Background page buttons, the Unsplash / 500px links and the publication links. On hover a drop
    of --drop-color spreads from where the pointer came in until it fills the button, and drains out
    where the pointer leaves (--drop-x / --drop-y, set by js/main.js; the centre for keyboard focus).
+   These buttons use .is-lit instead of :hover: js/main.js sets it while the mouse is over them and,
+   on touch screens, from the touch until shortly after the finger lifts, so phones show it too.
    Solid buttons fill with the deeper accent; outlined ones with the accent, and their text flips. */
-:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
+:is(.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
     --drop-color: var(--accent-light);
     position: relative;
     isolation: isolate;   /* keeps the drop behind the label but above the button's own colour */
     overflow: hidden;
+    -webkit-tap-highlight-color: transparent;   /* the drop is the touch feedback */
 }
 
-.dark :is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
+.dark :is(.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)) {
     --drop-color: var(--accent-dark);
 }
 
-body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
+body :is(.resume-btn, .side-cv, .cp-official, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
     --drop-color: var(--accent-hover-light);
 }
 
-.dark body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
+.dark body :is(.resume-btn, .side-cv, .cp-official, .action-btn.themed-accent-bg, .photo-profile-btn.is-primary) {
     --drop-color: var(--accent-hover-dark);
 }
 
-:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
+:is(.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
     content: '';
     position: absolute;
     left: var(--drop-x, 50%);
@@ -854,12 +858,12 @@ body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn
     transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-:is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)):is(:hover, :focus-visible)::before {
+:is(.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)):is(.is-lit, :focus-visible)::before {
     transform: translate(-50%, -50%) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
+    :is(.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled))::before {
         transition: none;
     }
 }
@@ -877,7 +881,7 @@ body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn
     transform: translateX(-14px) scale(0.6);
 }
 
-.resume-btn:hover,
+.resume-btn.is-lit,
 .resume-btn:focus-visible {
     transform: translateY(-1px);
     box-shadow: 0 8px 16px -8px rgba(79, 70, 229, 0.5);
@@ -888,12 +892,12 @@ body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3), 0 8px 16px -8px rgba(79, 70, 229, 0.5);
 }
 
-.resume-btn:hover .resume-btn-label,
+.resume-btn.is-lit .resume-btn-label,
 .resume-btn:focus-visible .resume-btn-label {
     transform: translateX(-0.55rem);
 }
 
-.resume-btn:hover .resume-btn-icon,
+.resume-btn.is-lit .resume-btn-icon,
 .resume-btn:focus-visible .resume-btn-icon {
     opacity: 1;
     transform: none;
@@ -909,7 +913,7 @@ body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn
     box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.5);
 }
 
-.dark .resume-btn:hover,
+.dark .resume-btn.is-lit,
 .dark .resume-btn:focus-visible {
     box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.6);
 }
@@ -924,10 +928,10 @@ body :is(.resume-btn, .side-cv, .action-btn.themed-accent-bg, .photo-profile-btn
         transition: none;
     }
 
-    .resume-btn:hover,
+    .resume-btn.is-lit,
     .resume-btn:focus-visible,
     .resume-btn:active,
-    .resume-btn:hover .resume-btn-label,
+    .resume-btn.is-lit .resume-btn-label,
     .resume-btn:focus-visible .resume-btn-label {
         transform: none;
     }
@@ -1740,7 +1744,7 @@ header .ta-dropdown-menu {
     background-color: var(--bg-light-secondary);
 }
 
-.bg-secondary-btn:hover,
+.bg-secondary-btn.is-lit,
 .bg-secondary-btn:focus-visible {
     border-color: var(--accent-light);
     color: #ffffff;
@@ -1752,7 +1756,7 @@ header .ta-dropdown-menu {
     background-color: transparent;
 }
 
-.dark .bg-secondary-btn:hover,
+.dark .bg-secondary-btn.is-lit,
 .dark .bg-secondary-btn:focus-visible {
     border-color: var(--accent-dark);
     color: var(--bg-dark-primary);
@@ -1771,23 +1775,23 @@ header .ta-dropdown-menu {
     transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.action-btn:hover,
+.action-btn.is-lit,
 .action-btn:focus-visible {
     transform: translateY(-2px);
     box-shadow: 0 10px 18px -10px rgba(79, 70, 229, 0.55);
 }
 
-.action-btn:hover .action-btn-icon.is-down,
+.action-btn.is-lit .action-btn-icon.is-down,
 .action-btn:focus-visible .action-btn-icon.is-down {
     transform: translateY(2px);
 }
 
-.action-btn:hover .action-btn-icon.is-left,
+.action-btn.is-lit .action-btn-icon.is-left,
 .action-btn:focus-visible .action-btn-icon.is-left {
     transform: translateX(-3px);
 }
 
-.action-btn:hover .action-btn-icon.is-up,
+.action-btn.is-lit .action-btn-icon.is-up,
 .action-btn:focus-visible .action-btn-icon.is-up {
     transform: translateY(-2px);
 }
@@ -1797,7 +1801,7 @@ header .ta-dropdown-menu {
     transition-duration: 0.1s;
 }
 
-.action-btn-outline:hover,
+.action-btn-outline.is-lit,
 .action-btn-outline:focus-visible {
     border-color: var(--accent-light);
     color: #ffffff;
@@ -1812,12 +1816,12 @@ header .ta-dropdown-menu {
     background-color: var(--accent-dark);
 }
 
-.dark .action-btn:hover,
+.dark .action-btn.is-lit,
 .dark .action-btn:focus-visible {
     box-shadow: 0 10px 18px -10px rgba(0, 0, 0, 0.7);
 }
 
-.dark .action-btn-outline:hover,
+.dark .action-btn-outline.is-lit,
 .dark .action-btn-outline:focus-visible {
     border-color: var(--accent-dark);
     color: var(--bg-dark-primary);
@@ -1830,12 +1834,12 @@ header .ta-dropdown-menu {
 }
 
 .talk-card .action-btn,
-.talk-card .action-btn:hover,
+.talk-card .action-btn.is-lit,
 .talk-card .action-btn:focus-visible {
     box-shadow: none;
 }
 
-.talk-card .action-btn:hover,
+.talk-card .action-btn.is-lit,
 .talk-card .action-btn:focus-visible {
     transform: translateY(-2px);
 }
@@ -1844,23 +1848,23 @@ header .ta-dropdown-menu {
     transform: none;
 }
 
-.talk-card .action-btn:hover .action-btn-icon,
+.talk-card .action-btn.is-lit .action-btn-icon,
 .talk-card .action-btn:focus-visible .action-btn-icon {
     transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .talk-card .action-btn:hover,
+    .talk-card .action-btn.is-lit,
     .talk-card .action-btn:focus-visible {
         transform: none;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .action-btn:hover,
+    .action-btn.is-lit,
     .action-btn:focus-visible,
     .action-btn:active,
-    .action-btn:hover .action-btn-icon,
+    .action-btn.is-lit .action-btn-icon,
     .action-btn:focus-visible .action-btn-icon {
         transform: none;
     }
@@ -2622,7 +2626,7 @@ html.modal-open {
     transform: rotate(180deg);
 }
 
-.news-more-btn:hover,
+.news-more-btn.is-lit,
 .news-more-btn:focus-visible {
     border-color: var(--accent-light);
     color: #ffffff;   /* on the colour drop */
@@ -2634,7 +2638,7 @@ html.modal-open {
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
 }
 
-.news-more-btn:hover .news-more-count,
+.news-more-btn.is-lit .news-more-count,
 .news-more-btn:focus-visible .news-more-count {
     background-color: rgba(255, 255, 255, 0.2);
 }
@@ -2657,7 +2661,7 @@ html.modal-open {
     background-color: rgba(148, 163, 184, 0.15);
 }
 
-.dark .news-more-btn:hover,
+.dark .news-more-btn.is-lit,
 .dark .news-more-btn:focus-visible {
     border-color: var(--accent-dark);
     color: var(--bg-dark-primary);
@@ -2668,7 +2672,7 @@ html.modal-open {
     box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.3);
 }
 
-.dark .news-more-btn:hover .news-more-count,
+.dark .news-more-btn.is-lit .news-more-count,
 .dark .news-more-btn:focus-visible .news-more-count {
     background-color: rgba(15, 23, 42, 0.15);
 }
@@ -2844,7 +2848,7 @@ html.modal-open {
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.pub-link:hover,
+.pub-link.is-lit,
 .pub-link:focus-visible {
     border-color: var(--accent-light);
     color: #ffffff;   /* on the colour drop */
@@ -2856,7 +2860,7 @@ html.modal-open {
     color: var(--accent-dark);
 }
 
-.dark .pub-link:hover,
+.dark .pub-link.is-lit,
 .dark .pub-link:focus-visible {
     border-color: var(--accent-dark);
     color: var(--bg-dark-primary);
@@ -3992,12 +3996,11 @@ button.text-accent:focus-visible {
     color: #ffffff;
     font-weight: 600;
     box-shadow: 0 10px 20px -10px rgba(79, 70, 229, 0.6);
-    transition: background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    transition: background-color 0.25s ease, color 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.cp-official:hover,
+.cp-official.is-lit,
 .cp-official:focus-visible {
-    background-color: var(--accent-hover-light);
     transform: translateY(-2px);
     box-shadow: 0 14px 24px -10px rgba(79, 70, 229, 0.7);
 }
@@ -4085,9 +4088,9 @@ button.text-accent:focus-visible {
     box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.6);
 }
 
-.dark .cp-official:hover,
+.dark .cp-official.is-lit,
 .dark .cp-official:focus-visible {
-    background-color: #a5b4fc;
+    color: #ffffff;   /* on the deeper colour drop */
 }
 
 /* phones: the button drops under the card text */
@@ -4117,7 +4120,7 @@ button.text-accent:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .cp-item:hover,
     .cp-item:focus-within,
-    .cp-official:hover,
+    .cp-official.is-lit,
     .cp-official:focus-visible {
         transform: none;
     }
@@ -4821,6 +4824,7 @@ mark.course-hit {
 ),
 .theme-switching .cp-syllabus li::before,
 .theme-switching .social-icon-link::before,
+.theme-switching .photo-chip::before,
 .theme-switching #search-button::after,
 .theme-switching #theme-toggle::after,
 .theme-switching #course-filter-input::placeholder {
@@ -6282,14 +6286,14 @@ body[data-page="photography"] img {
     color: var(--text-dark-primary);
 }
 
-.photo-profile-btn:hover,
+.photo-profile-btn.is-lit,
 .photo-profile-btn:focus-visible {
     transform: translateY(-2px);
     border-color: var(--accent-light);
     color: #ffffff;   /* on the colour drop */
 }
 
-.dark .photo-profile-btn:hover,
+.dark .photo-profile-btn.is-lit,
 .dark .photo-profile-btn:focus-visible {
     border-color: var(--accent-dark);
     color: var(--bg-dark-primary);
@@ -6306,12 +6310,12 @@ body[data-page="photography"] img {
     color: #0f172a;
 }
 
-.photo-profile-btn.is-primary:hover,
+.photo-profile-btn.is-primary.is-lit,
 .photo-profile-btn.is-primary:focus-visible {
     color: #ffffff;
 }
 
-.dark .photo-profile-btn.is-primary:hover,
+.dark .photo-profile-btn.is-primary.is-lit,
 .dark .photo-profile-btn.is-primary:focus-visible {
     color: #ffffff;
 }
@@ -7448,6 +7452,8 @@ body[data-page="photography"] img {
 }
 
 .photo-filters {
+    position: relative;
+    isolation: isolate;   /* holds the layers: chip backgrounds (-2), the moving pill (-1), labels */
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -7462,8 +7468,7 @@ body[data-page="photography"] img {
     padding: 0.5rem 1rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
-    /* solid, so the page's background lines don't show through */
-    background-color: var(--bg-light-secondary);
+    position: relative;
     box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.18);
     color: var(--text-light-secondary);
     font-size: 0.925rem;
@@ -7472,9 +7477,52 @@ body[data-page="photography"] img {
     transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
+/* the chip's own background, on a layer below the moving pill; solid, so the page's background
+   lines don't show through */
+.photo-chip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background-color: var(--bg-light-secondary);
+}
+
+.dark .photo-chip::before {
+    background-color: var(--bg-dark-secondary);
+}
+
+/* One accent pill marks the chosen filter and flows to the next one like the sidebar's bar: the
+   leading edge runs ahead and the trailing edge catches up. js/photography.js sets its edges and
+   .is-back when it moves left. */
+.photo-filter-pill {
+    --lead: 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    --trail: 0.58s cubic-bezier(0.6, 0, 0.15, 1);
+    position: absolute;
+    z-index: -1;
+    border-radius: 999px;
+    background-color: var(--accent-light);
+    pointer-events: none;
+    transition: left var(--trail), right var(--lead), top var(--lead), bottom var(--lead);
+}
+
+.photo-filter-pill.is-back {
+    transition: left var(--lead), right var(--trail), top var(--lead), bottom var(--lead);
+}
+
+.dark .photo-filter-pill {
+    background-color: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-filter-pill,
+    .photo-filter-pill.is-back {
+        transition: none;
+    }
+}
+
 .dark .photo-chip {
     border-color: var(--border-dark);
-    background-color: var(--bg-dark-secondary);
     box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.6);
     color: var(--text-dark-secondary);
 }
@@ -7501,15 +7549,22 @@ body[data-page="photography"] img {
 .photo-chip.is-active,
 .photo-chip.is-active:hover {
     border-color: var(--accent-light);
-    background-color: var(--accent-light);
     color: #ffffff;
 }
 
 .dark .photo-chip.is-active,
 .dark .photo-chip.is-active:hover {
     border-color: var(--accent-dark);
-    background-color: var(--accent-dark);
     color: #0f172a;
+}
+
+/* until the script has placed the pill */
+.photo-filters:not(.has-pill) .photo-chip.is-active::before {
+    background-color: var(--accent-light);
+}
+
+.dark .photo-filters:not(.has-pill) .photo-chip.is-active::before {
+    background-color: var(--accent-dark);
 }
 
 .photo-chip.is-active .photo-chip-count {
@@ -9143,7 +9198,7 @@ body[data-page="photography"] img {
     transition: background-color 0.2s ease, color 0.3s ease, transform 0.2s ease;
 }
 
-.side-cv:hover {
+.side-cv.is-lit {
     transform: translateY(-1px);
 }
 
@@ -9152,7 +9207,7 @@ body[data-page="photography"] img {
     color: #0f172a;
 }
 
-.dark .side-cv:hover,
+.dark .side-cv.is-lit,
 .dark .side-cv:focus-visible {
     color: #ffffff;   /* on the deeper colour drop */
 }
@@ -9212,13 +9267,26 @@ body[data-page="photography"] img {
     content: none;
 }
 
+/* the button fills the whole slot, so a click anywhere in the pill switches the theme; on hover only
+   the icon grows */
 .side-theme-slot #theme-toggle {
-    padding: 0.35rem;
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transform: none;
+}
+
+.side-theme-slot #theme-toggle:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-light);
 }
 
 .side-theme-slot #theme-toggle svg {
     width: 1.25rem;
     height: 1.25rem;
+    transition: transform 0.3s ease;
 }
 
 .side-theme-slot #theme-toggle::after {
@@ -9230,9 +9298,12 @@ body[data-page="photography"] img {
 }
 
 @media (hover: hover) {
+    .side-theme-slot #theme-toggle:hover svg {
+        transform: scale(1.1);
+    }
+
     .side-theme-slot #theme-toggle:hover::after {
-        transform: translateX(-50%) scale(0.909);
-        transform-origin: bottom center;
+        transform: translateX(-50%);
     }
 }
 
@@ -9299,7 +9370,7 @@ body[data-page="photography"] img {
         transition: none;
     }
 
-    .side-cv:hover {
+    .side-cv.is-lit {
         transform: none;
     }
 }
@@ -9414,6 +9485,20 @@ body[data-page="photography"] img {
     @view-transition {
         navigation: auto;
     }
+}
+
+/* TA course card to course page and back: the course title glides and grows from one to the other
+   (named by main.js on the clicked card's title and the page heading). Scaled by height, so the
+   letters keep their shape. */
+::view-transition-group(course-title) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+::view-transition-old(course-title),
+::view-transition-new(course-title) {
+    width: auto;
+    height: 100%;
 }
 
 html.page-switching::view-transition-old(root),

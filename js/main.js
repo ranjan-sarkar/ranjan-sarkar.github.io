@@ -537,13 +537,36 @@ const markMatches = (text, pattern, className = '') => {
         // Moving to another page of the site: a quick cross-fade of the content while the sidebar and the
         // header stay still (cross-document View Transition, @view-transition in style.css). As in the
         // switch above, the names that keep them still are set only while it runs.
+        // Between a course card (TA page, home) or its popup and the course's page, the course title is
+        // named too, so it glides from one to the other.
+        const pageSlug = (url) => new URL(url).pathname.split('/').pop().replace(/\.html$/, '') || 'index';
+        const courseTitle = (otherUrl) => {
+            if (!otherUrl) return null;
+            const slug = pageSlug(otherUrl);
+            const heading = document.querySelector('.cp-title');
+            const title = heading
+                ? (['ta', 'index'].includes(slug) ? heading : null)
+                : document.querySelector('#course-modal.show #modal-title')
+                    || document.querySelector(`.course-card[data-course="${CSS.escape(slug)}"] h3`);
+            const box = title?.getBoundingClientRect();
+            return box && box.bottom > 0 && box.top < window.innerHeight ? title : null;   // only when on screen
+        };
         const holdFrame = (event) => {
             const transition = event.viewTransition;
             if (!transition) return;
             if (isPerfLite()) { transition.skipTransition(); return; }
             const root = document.documentElement;
             root.classList.add('page-switching');
-            transition.finished.finally(() => root.classList.remove('page-switching'));
+            const title = courseTitle(event.type === 'pageswap'
+                ? event.activation?.entry?.url : window.navigation?.activation?.from?.url);
+            if (title) {
+                title.style.viewTransitionName = 'course-title';
+                title.style.width = 'fit-content';   // the letters only, not the empty room beside them
+            }
+            transition.finished.finally(() => {
+                root.classList.remove('page-switching');
+                if (title) title.style.viewTransitionName = title.style.width = '';
+            });
         };
         window.addEventListener('pageswap', holdFrame);
         window.addEventListener('pagereveal', holdFrame);
@@ -580,9 +603,27 @@ const markMatches = (text, pattern, className = '') => {
         const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
         themeToggle.dataset.tip = label;
         themeToggle.setAttribute('aria-label', label);
+        // mobile browsers tint their address bar to match the page
+        themeColor.content = getComputedStyle(document.documentElement)
+            .getPropertyValue(isDark ? '--bg-dark-primary' : '--bg-light-primary').trim();
     };
+    const themeColor = document.createElement('meta');
+    themeColor.name = 'theme-color';
+    document.head.appendChild(themeColor);
 
     syncThemeIcons();
+
+    // The theme was switched on another page or in another tab: this page follows (a page brought back
+    // by Back / Forward would otherwise still show the old one)
+    const followSavedTheme = () => {
+        let saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (e) { }
+        if (saved !== 'light' && saved !== 'dark') return;
+        document.documentElement.classList.toggle('dark', saved === 'dark');
+        syncThemeIcons();
+    };
+    window.addEventListener('storage', (event) => { if (event.key === 'theme') followSavedTheme(); });
+    window.addEventListener('pageshow', (event) => { if (event.persisted) followSavedTheme(); });
 
     let themeSwitchTimer = null;
 
@@ -596,11 +637,9 @@ const markMatches = (text, pattern, className = '') => {
         }
 
         document.documentElement.classList.toggle('dark');
-        if (document.documentElement.classList.contains('dark')) {
-            localStorage.setItem('theme', 'dark');
-        } else {
-            localStorage.setItem('theme', 'light');
-        }
+        try {
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        } catch (e) { }   // storage blocked: the switch still works on this page
         syncThemeIcons();
 
         // Spin the new sun/moon icon in (restart the animation on every click)
@@ -611,12 +650,22 @@ const markMatches = (text, pattern, className = '') => {
 
     // --- Colour drop on the main buttons ---
     // It spreads from where the pointer enters and drains where it leaves (same buttons as "The colour drop" in style.css)
-    document.querySelectorAll('.resume-btn, .side-cv, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)').forEach((button) => {
+    document.querySelectorAll('.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)').forEach((button) => {
+        let drainTimer = null;
         ['pointerenter', 'pointerleave'].forEach((type) => button.addEventListener(type, (event) => {
             const box = button.getBoundingClientRect();
             button.style.setProperty('--drop-x', `${event.clientX - box.left}px`);
             button.style.setProperty('--drop-y', `${event.clientY - box.top}px`);
+            clearTimeout(drainTimer);
+            if (type === 'pointerenter') {
+                button.classList.add('is-lit');
+            } else {
+                // a finger "leaves" the moment it lifts: stay lit long enough for the drop to fill
+                drainTimer = setTimeout(() => button.classList.remove('is-lit'), event.pointerType === 'touch' ? 450 : 0);
+            }
         }));
+        // back from the page this button opened: the pointer is no longer known to be on it
+        window.addEventListener('pageshow', (event) => { if (event.persisted) button.classList.remove('is-lit'); });
     });
 
     // --- Background curves on portrait screens ---
