@@ -68,47 +68,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Filters ---
-    // The accent pill behind the chosen chip flows to the next one (.photo-filter-pill in style.css)
-    const filterBar = document.querySelector('.photo-filters');
-    const pill = document.createElement('span');
-    pill.className = 'photo-filter-pill';
-    pill.setAttribute('aria-hidden', 'true');
-    let pillFlowEnds = 0;
-    const placePill = (animate) => {
-        const chip = chips.find((c) => c.classList.contains('is-active'));
-        if (!chip) return;
-        const left = chip.offsetLeft;
-        if (!animate) pill.style.transition = 'none';
-        pill.classList.toggle('is-back', left < parseFloat(pill.style.left));
-        pill.style.left = `${left}px`;
-        pill.style.right = `${filterBar.clientWidth - left - chip.offsetWidth}px`;
-        pill.style.top = `${chip.offsetTop}px`;
-        pill.style.bottom = `${filterBar.clientHeight - chip.offsetTop - chip.offsetHeight}px`;
-        if (!animate) {
-            void pill.offsetWidth;   // apply the jump before transitions come back
-            pill.style.transition = '';
-        }
-    };
-    if (filterBar && chips.length) {
-        filterBar.appendChild(pill);
-        placePill(false);
-        filterBar.classList.add('has-pill');
-        // the chips change size (window width, fonts, the bar docking at the top): stay on the chip
-        const chipSizes = new ResizeObserver(() => placePill(performance.now() < pillFlowEnds));
-        [filterBar, ...chips].forEach((element) => chipSizes.observe(element));
-    }
-
     const applyFilter = (filter) => {
         const shouldScrollToResults = Boolean(
             allHeader && allSentinel && allHeader.classList.contains('is-stuck')
         );
+        // the accent drains from the old chip towards the new one, which fills from the old one's side
+        // (.photo-chip::before in style.css)
+        const oldChip = chips.find((c) => c.classList.contains('is-active'));
+        const newChip = chips.find((c) => c.dataset.filter === filter);
+        if (oldChip && newChip && oldChip !== newChip) {
+            const toRight = newChip.offsetLeft > oldChip.offsetLeft;
+            oldChip.style.setProperty('--fill-x', toRight ? '100%' : '0%');
+            newChip.style.setProperty('--fill-x', toRight ? '0%' : '100%');
+        }
         chips.forEach((c) => {
             const on = c.dataset.filter === filter;
             c.classList.toggle('is-active', on);
             c.setAttribute('aria-pressed', String(on));
         });
-        pillFlowEnds = performance.now() + 600;
-        placePill(true);
         let shown = 0;
         items.forEach((item) => {
             const show = filter === 'all' || item.dataset.group === filter;

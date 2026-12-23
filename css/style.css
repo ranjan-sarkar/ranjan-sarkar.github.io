@@ -7452,8 +7452,6 @@ body[data-page="photography"] img {
 }
 
 .photo-filters {
-    position: relative;
-    isolation: isolate;   /* holds the layers: chip backgrounds (-2), the moving pill (-1), labels */
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -7469,6 +7467,10 @@ body[data-page="photography"] img {
     border: 1px solid var(--border-light);
     border-radius: 999px;
     position: relative;
+    isolation: isolate;   /* keeps the accent fill between the chip's background and its label */
+    overflow: hidden;
+    /* solid, so the page's background lines don't show through */
+    background-color: var(--bg-light-secondary);
     box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.18);
     color: var(--text-light-secondary);
     font-size: 0.925rem;
@@ -7477,52 +7479,40 @@ body[data-page="photography"] img {
     transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-/* the chip's own background, on a layer below the moving pill; solid, so the page's background
-   lines don't show through */
+/* The chosen chip's accent fill stays inside the chip. On a change the old chip drains out through
+   the side facing the new one, and the new one fills from the side facing the old (--fill-x, set by
+   js/photography.js), so the colour seems to pass over without anything moving between them. */
 .photo-chip::before {
     content: '';
     position: absolute;
-    inset: 0;
-    z-index: -2;
-    border-radius: inherit;
-    background-color: var(--bg-light-secondary);
+    left: var(--fill-x, 50%);
+    top: 50%;
+    z-index: -1;
+    width: 250%;   /* reaches the far side when it starts from an edge */
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--accent-light);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .dark .photo-chip::before {
-    background-color: var(--bg-dark-secondary);
-}
-
-/* One accent pill marks the chosen filter and flows to the next one like the sidebar's bar: the
-   leading edge runs ahead and the trailing edge catches up. js/photography.js sets its edges and
-   .is-back when it moves left. */
-.photo-filter-pill {
-    --lead: 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    --trail: 0.58s cubic-bezier(0.6, 0, 0.15, 1);
-    position: absolute;
-    z-index: -1;
-    border-radius: 999px;
-    background-color: var(--accent-light);
-    pointer-events: none;
-    transition: left var(--trail), right var(--lead), top var(--lead), bottom var(--lead);
-}
-
-.photo-filter-pill.is-back {
-    transition: left var(--lead), right var(--trail), top var(--lead), bottom var(--lead);
-}
-
-.dark .photo-filter-pill {
     background-color: var(--accent-dark);
 }
 
+.photo-chip.is-active::before {
+    transform: translate(-50%, -50%) scale(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .photo-filter-pill,
-    .photo-filter-pill.is-back {
+    .photo-chip::before {
         transition: none;
     }
 }
 
 .dark .photo-chip {
     border-color: var(--border-dark);
+    background-color: var(--bg-dark-secondary);
     box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.6);
     color: var(--text-dark-secondary);
 }
@@ -7556,15 +7546,6 @@ body[data-page="photography"] img {
 .dark .photo-chip.is-active:hover {
     border-color: var(--accent-dark);
     color: #0f172a;
-}
-
-/* until the script has placed the pill */
-.photo-filters:not(.has-pill) .photo-chip.is-active::before {
-    background-color: var(--accent-light);
-}
-
-.dark .photo-filters:not(.has-pill) .photo-chip.is-active::before {
-    background-color: var(--accent-dark);
 }
 
 .photo-chip.is-active .photo-chip-count {
@@ -9136,6 +9117,13 @@ body[data-page="photography"] img {
     font-weight: 600;
 }
 
+/* the current section answers to the pointer too: the same soft highlight, in the accent's tint */
+.side-link.active:hover,
+.side-link.active:focus-visible {
+    background-color: rgba(79, 70, 229, 0.1);
+    color: var(--accent-hover-light);
+}
+
 /* the Photography link is hidden (js/main.js) when the panel is too short to fit it */
 .side-link[hidden] {
     display: none;
@@ -9158,6 +9146,12 @@ body[data-page="photography"] img {
 .dark .side-link.active {
     background-color: transparent;
     color: var(--accent-dark);
+}
+
+.dark .side-link.active:hover,
+.dark .side-link.active:focus-visible {
+    background-color: rgba(129, 140, 248, 0.16);
+    color: #a5b4fc;
 }
 
 @media (prefers-reduced-motion: reduce) {
