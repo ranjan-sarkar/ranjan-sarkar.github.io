@@ -1982,13 +1982,17 @@ header .ta-dropdown-menu {
 
 .affiliation .inst-logo {
     flex-shrink: 0;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: border-color 0.3s ease;
 }
 
 .affiliation:hover .inst-logo,
 .affiliation:focus-visible .inst-logo {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.25);
+    border-color: var(--accent-light);
+}
+
+.dark .affiliation:hover .inst-logo,
+.dark .affiliation:focus-visible .inst-logo {
+    border-color: var(--accent-dark);
 }
 
 .affiliation-text {
@@ -2813,42 +2817,16 @@ html.modal-open {
     font-weight: 600;
 }
 
-/* The abstract: a strip under both columns. As it opens, a soft drop of the accent spreads over it
-   from the click (--drop-x / --drop-y, js/main.js) and the text wipes in from the left; closing, the
-   drop drains back. The height slides (the row grows from 0fr to 1fr); browsers without
-   ::details-content open it at once. */
+/* The abstract: a strip under both columns. As it opens, the text wipes in from the left
+   while the height slides (the row grows from 0fr to 1fr); browsers without ::details-content open
+   it at once. */
 .pub-abstract {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     grid-column: 1 / -1;
     border-top: 1px solid var(--border-light);
 }
 
 .dark .pub-abstract {
     border-top-color: var(--border-dark);
-}
-
-.pub-abstract::before {
-    content: '';
-    position: absolute;
-    left: var(--drop-x, 50%);
-    top: var(--drop-y, 1.4rem);
-    z-index: -1;
-    width: 250%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background-color: rgba(79, 70, 229, 0.07);
-    transform: translate(-50%, -50%) scale(0);
-    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.dark .pub-abstract::before {
-    background-color: rgba(129, 140, 248, 0.1);
-}
-
-.pub-abstract[open]::before {
-    transform: translate(-50%, -50%) scale(1);
 }
 
 .pub-abstract summary {
@@ -2933,7 +2911,6 @@ html.modal-open {
 @media (prefers-reduced-motion: reduce) {
     .pub-card,
     .pub-figure img,
-    .pub-abstract::before,
     .pub-abstract summary i,
     .pub-abstract::details-content {
         transition: none;
