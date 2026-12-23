@@ -801,7 +801,7 @@ body {
     }
 }
 
-/* Home: Resume button, and "Read paper" on the Publications page. On hover the colour drop (below) fills it while the label slides left and a
+/* Home: Resume button. On hover the colour drop (below) fills it while the label slides left and a
    chevron springs in, and the button lifts a little with a soft accent shadow; it presses in on click.
    The button keeps its width throughout, so the icons beside it never move. */
 .resume-btn {
@@ -2682,6 +2682,8 @@ html.modal-open {
    the abstract opens in a strip along the bottom. On phones the figure is on top. */
 .pub-card {
     display: grid;
+    max-width: 62rem;
+    margin-inline: auto;
     border: 1px solid var(--border-light);
     border-radius: 1.25rem;
     background-color: var(--bg-light-secondary);
@@ -2712,7 +2714,7 @@ html.modal-open {
 .pub-figure {
     display: grid;
     place-items: center;
-    padding: 1.75rem 1.5rem;
+    padding: 1.25rem;
     background-color: #eef1fa;
     overflow: hidden;   /* the zoomed figure stays in its panel */
 }
@@ -2741,17 +2743,17 @@ html.modal-open {
 
 .pub-body {
     min-width: 0;
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 @media (min-width: 768px) {
     .pub-card {
-        grid-template-columns: 9fr 11fr;
+        grid-template-columns: 2fr 3fr;
     }
 
     .pub-body {
         align-self: center;
-        padding: 2.25rem;
+        padding: 1.5rem 1.75rem;
     }
 }
 
@@ -2760,7 +2762,7 @@ html.modal-open {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
     font-size: 0.875rem;
     font-weight: 500;
 }
@@ -2801,25 +2803,21 @@ html.modal-open {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+    gap: 0.6rem;
+    margin-top: 1rem;
 }
 
-/* the same height and shape as "Read paper" beside them */
 .pub-actions .pub-link {
-    padding: 0.7rem 1.1rem;
-    border-radius: 0.75rem;
-    font-size: 1rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.65rem;
     font-weight: 600;
-    line-height: 1.5;
 }
 
-/* The abstract: a strip under both columns. It slides open where the browser can animate
-   <details> (::details-content), and opens at once elsewhere. */
+/* The abstract: a strip under both columns. A quick slide open and closed (the row grows from 0fr to
+   1fr); browsers without ::details-content open it at once. */
 .pub-abstract {
     grid-column: 1 / -1;
     border-top: 1px solid var(--border-light);
-    interpolate-size: allow-keywords;
 }
 
 .dark .pub-abstract {
@@ -2830,7 +2828,8 @@ html.modal-open {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.9rem 1.5rem;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
@@ -2856,7 +2855,7 @@ html.modal-open {
 
 .pub-abstract summary i {
     font-size: 0.75em;
-    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform 0.2s ease-out;
 }
 
 .pub-abstract[open] summary i {
@@ -2864,24 +2863,29 @@ html.modal-open {
 }
 
 .pub-abstract p {
-    padding: 0.25rem 1.5rem 1.5rem;
+    padding: 0.25rem 1.25rem 1.25rem;
+}
+
+.pub-abstract > div {
+    min-height: 0;
+    overflow: hidden;
 }
 
 .pub-abstract::details-content {
-    height: 0;
-    overflow: hidden;
-    transition: height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), content-visibility 0.35s allow-discrete;
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.2s ease-out, content-visibility 0.2s allow-discrete;
 }
 
 .pub-abstract[open]::details-content {
-    height: auto;
+    grid-template-rows: 1fr;
 }
 
 @media (min-width: 768px) {
     .pub-abstract summary,
     .pub-abstract p {
-        padding-left: 2.25rem;
-        padding-right: 2.25rem;
+        padding-left: 1.75rem;
+        padding-right: 1.75rem;
     }
 }
 
@@ -2899,7 +2903,7 @@ html.modal-open {
     }
 }
 
-/* Outlined link buttons (Poster, Cite ... on the Publications page, and the Background page) */
+/* Outlined link buttons (Paper, Poster, Cite ... on the Publications page, and the Background page) */
 .pub-link {
     display: inline-flex;
     align-items: center;
