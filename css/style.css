@@ -9570,20 +9570,6 @@ body[data-page="photography"] img {
     }
 }
 
-/* TA course card to course page and back: the course title glides and grows from one to the other
-   (named by main.js on the clicked card's title and the page heading). Scaled by height, so the
-   letters keep their shape. */
-::view-transition-group(course-title) {
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
-}
-
-::view-transition-old(course-title),
-::view-transition-new(course-title) {
-    width: auto;
-    height: 100%;
-}
-
 html.page-switching::view-transition-old(root),
 html.page-switching::view-transition-new(root) {
     animation-duration: 0.18s;

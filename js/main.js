@@ -537,36 +537,13 @@ const markMatches = (text, pattern, className = '') => {
         // Moving to another page of the site: a quick cross-fade of the content while the sidebar and the
         // header stay still (cross-document View Transition, @view-transition in style.css). As in the
         // switch above, the names that keep them still are set only while it runs.
-        // Between a course card (TA page, home) or its popup and the course's page, the course title is
-        // named too, so it glides from one to the other.
-        const pageSlug = (url) => new URL(url).pathname.split('/').pop().replace(/\.html$/, '') || 'index';
-        const courseTitle = (otherUrl) => {
-            if (!otherUrl) return null;
-            const slug = pageSlug(otherUrl);
-            const heading = document.querySelector('.cp-title');
-            const title = heading
-                ? (['ta', 'index'].includes(slug) ? heading : null)
-                : document.querySelector('#course-modal.show #modal-title')
-                    || document.querySelector(`.course-card[data-course="${CSS.escape(slug)}"] h3`);
-            const box = title?.getBoundingClientRect();
-            return box && box.bottom > 0 && box.top < window.innerHeight ? title : null;   // only when on screen
-        };
         const holdFrame = (event) => {
             const transition = event.viewTransition;
             if (!transition) return;
             if (isPerfLite()) { transition.skipTransition(); return; }
             const root = document.documentElement;
             root.classList.add('page-switching');
-            const title = courseTitle(event.type === 'pageswap'
-                ? event.activation?.entry?.url : window.navigation?.activation?.from?.url);
-            if (title) {
-                title.style.viewTransitionName = 'course-title';
-                title.style.width = 'fit-content';   // the letters only, not the empty room beside them
-            }
-            transition.finished.finally(() => {
-                root.classList.remove('page-switching');
-                if (title) title.style.viewTransitionName = title.style.width = '';
-            });
+            transition.finished.finally(() => root.classList.remove('page-switching'));
         };
         window.addEventListener('pageswap', holdFrame);
         window.addEventListener('pagereveal', holdFrame);
