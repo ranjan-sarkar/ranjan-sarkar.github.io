@@ -616,52 +616,60 @@ const markMatches = (text, pattern, className = '') => {
         root.classList.remove('theme-switching');
     };
 
-    // The new theme opens as a circle growing out of the button until it covers the farthest corner.
-    // The heavy step, recolouring the page, never runs while something is moving on screen.
+    // The new theme opens as a circle growing out of the button until it covers the farthest corner;
+    // the circle shows the page itself in its new colours (a View Transition). The heavy step,
+    // recolouring the page, is done before anything moves. A short fade takes the circle's place with
+    // reduced motion, and on a device where the circle was seen to stutter (below 20 fps; kept for
+    // the tab's session, like lite mode).
+    const THEME_FADE_KEY = 'theme-fade';
+    let circleTooSlow = false;
+    try { circleTooSlow = sessionStorage.getItem(THEME_FADE_KEY) === '1'; } catch (e) { }
+    const watchCircle = (circle) => {
+        const start = performance.now();
+        let frames = 0;
+        let raf = requestAnimationFrame(function count() {
+            frames += 1;
+            raf = requestAnimationFrame(count);
+        });
+        circle.onfinish = () => {
+            cancelAnimationFrame(raf);
+            if (document.hidden || frames / (performance.now() - start) >= 0.02) return;   // frames per ms
+            circleTooSlow = true;
+            try { sessionStorage.setItem(THEME_FADE_KEY, '1'); } catch (e) { }
+        };
+        circle.oncancel = () => cancelAnimationFrame(raf);
+    };
+
     let themeReveal = null;
     themeToggle.addEventListener('click', () => {
         const root = document.documentElement;
-        // reduced motion: nothing grows or moves, the new theme only fades in briefly
-        const fadeOnly = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // no View Transitions: the page switches and its content fades back in
+        if (!document.startViewTransition) {
+            switchTheme();
+            document.body.animate({ opacity: [0.3, 1] }, { duration: 200, easing: 'ease-out' });
+            return;
+        }
+        const fadeOnly = circleTooSlow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const box = themeToggle.getBoundingClientRect();
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
         const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
-        // the circle shows the page itself in its new colours (a View Transition)
-        if (document.startViewTransition && !isPerfLite()) {
-            root.classList.add('theme-reveal');
-            const reveal = document.startViewTransition(switchTheme);
-            themeReveal = reveal;
-            reveal.ready.then(() => root.animate(
-                fadeOnly ? { opacity: [0, 1] }
-                    : { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                { duration: fadeOnly ? 180 : 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
-            )).catch(() => { });   // skipped (a second click, a hidden tab): the theme has switched anyway
-            // a quick second click starts a new reveal, which still needs the class
-            reveal.finished.finally(() => { if (themeReveal === reveal) root.classList.remove('theme-reveal'); });
-            return;
-        }
-
-        // Lite mode, or no View Transitions: a plain circle in the new background colour covers the page,
-        // the theme switches behind it, then it fades away. Drawn at a quarter of its final size and
-        // scaled up, so it takes little graphics memory (.theme-drop in style.css).
-        if (document.querySelector('.theme-drop')) return;   // still switching from the last click
-        const small = radius / 4;
-        const drop = document.createElement('div');
-        drop.className = 'theme-drop';
-        const colors = getComputedStyle(root);
-        drop.style.cssText = `left: ${x - small}px; top: ${y - small}px; width: ${small * 2}px; height: ${small * 2}px; background-color: ${colors.getPropertyValue(root.classList.contains('dark') ? '--bg-light-secondary' : '--bg-dark-primary')}`;
-        document.body.appendChild(drop);
-        drop.animate({ transform: [`scale(${fadeOnly ? 4.1 : 0})`, 'scale(4.1)'], opacity: [fadeOnly ? 0 : 1, 1] }, { duration: fadeOnly ? 120 : 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
-            .onfinish = () => {
-                switchTheme();
-                // two frames on, the recoloured page has been drawn: only then lift the cover
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                    drop.animate({ opacity: [1, 0] }, { duration: fadeOnly ? 160 : 220, easing: 'ease-out', fill: 'forwards' })
-                        .onfinish = () => drop.remove();
-                }));
-            };
+        root.classList.add('theme-reveal');
+        const reveal = document.startViewTransition(switchTheme);
+        themeReveal = reveal;
+        reveal.ready.then(() => {
+            const pseudoElement = '::view-transition-new(root)';
+            if (fadeOnly) {
+                root.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out', fill: 'both', pseudoElement });
+                return;
+            }
+            watchCircle(root.animate(
+                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both', pseudoElement },
+            ));
+        }).catch(() => { });   // skipped (a second click, a hidden tab): the theme has switched anyway
+        // a quick second click starts a new reveal, which still needs the class
+        reveal.finished.finally(() => { if (themeReveal === reveal) root.classList.remove('theme-reveal'); });
     });
 
     // --- Colour drop on the main buttons ---

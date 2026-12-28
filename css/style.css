@@ -4974,17 +4974,6 @@ html.theme-reveal::view-transition-new(root) {
     mix-blend-mode: normal;
 }
 
-/* Lite mode, and browsers without View Transitions: a plain circle in the new background colour
-   covers the page, the theme switches behind it, and it fades away. Only transform and opacity
-   move, so it stays smooth on a weak graphics chip. */
-.theme-drop {
-    position: fixed;
-    z-index: 100;
-    border-radius: 50%;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
-
 #theme-toggle.is-spinning svg {
     animation: theme-icon-in 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
@@ -6261,8 +6250,7 @@ footer .search-target {
    opening ripple runs below ~33 fps, e.g. in battery saver). It turns off the effects that make a
    weak graphics chip redraw large areas: the frosted-glass blur behind popups
    and behind the header and sidebar (solid instead), and the endless shimmers. Everything keeps
-   its layout and colours; the theme switch uses a plain circle (.theme-drop), and the background
-   lines stay still. Hover effects, the section fade-ins and the photo zoom stay: they only move
+   its layout and colours; the background lines stay still. Hover effects, the section fade-ins and the photo zoom stay: they only move
    or fade an element, which even an old graphics chip does smoothly.
    ===================================================================== */
 .perf-lite .modal,
