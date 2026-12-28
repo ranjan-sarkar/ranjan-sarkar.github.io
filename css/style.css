@@ -1010,15 +1010,17 @@ img.is-loaded {
     }
 }
 
-/* Page skeleton: when the next page is slow to arrive, grey shapes of a heading, text and cards take
-   the page's place under the header (or beside the sidebar), and the new page fades in over them
-   (main.js, "Page skeleton"). The shapes pulse by opacity only, which any device animates smoothly. */
+/* Page skeleton: when the next page is slow to arrive, grey shapes laid out like that page take its
+   place under the header (or beside the sidebar), and the new page fades in over them (main.js,
+   "Page skeleton"). The shapes sit in the pages' own column classes (.cp-layout, .bg-columns, ...),
+   so they change columns where the page does. They pulse by opacity only, which any device
+   animates smoothly. */
 .page-skeleton {
     position: fixed;
     inset: 0;
     z-index: 39;   /* just under the header */
     overflow: hidden;
-    padding: 9rem 1rem 2rem;
+    padding-top: calc(4rem + var(--header-extra));   /* the header's height */
     background-color: var(--bg-light-secondary);
     animation: image-fade-in 0.25s ease-out;
 }
@@ -1028,50 +1030,71 @@ img.is-loaded {
 }
 
 .page-skeleton-inner {
-    display: grid;
-    gap: 1.5rem;
-    max-width: 72rem;
-    margin: 0 auto;
     animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
 .page-skeleton span {
-    height: 13rem;
-    border-radius: 1rem;
+    display: block;
+    max-width: 100%;
+    border-radius: 0.75rem;
     background-color: var(--skeleton-base);
 }
 
-.page-skeleton .is-title,
-.page-skeleton .is-line {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(70%, 24rem);
-    height: 2.25rem;
-    border-radius: 0.6rem;
+.page-skeleton .is-round {
+    max-width: none;
+    border-radius: 9999px;
 }
 
-.page-skeleton .is-line {
-    width: min(90%, 36rem);
-    height: 1rem;
-    margin-bottom: 1.5rem;
+.page-skeleton :is(.skeleton-head, .skeleton-stack) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);   /* wide shapes shrink to the screen */
+    gap: 1rem;
 }
 
-@media (min-width: 640px) {
-    .page-skeleton-inner {
-        grid-template-columns: repeat(2, 1fr);
-    }
+.page-skeleton .skeleton-head {
+    justify-items: center;
+    margin-bottom: 3rem;
 }
 
-@media (min-width: 1024px) {
-    .page-skeleton-inner {
-        grid-template-columns: repeat(3, 1fr);
+/* only the card's outline, so the shapes inside it show */
+html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
+    background: none;
+    box-shadow: none;
+}
+
+.page-skeleton .skeleton-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 2.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .page-skeleton .home-photo-col + .skeleton-stack {
+        justify-items: center;
     }
 }
 
 @media (min-width: 1280px) {
     html.layout-sidebar .page-skeleton {
         left: var(--side-w);
-        padding-top: 5rem;
+        padding-top: 0;
+    }
+
+    html.layout-sidebar .page-skeleton .container {
+        padding-left: clamp(2rem, 4vw, 4.5rem);
+        padding-right: clamp(2rem, 4vw, 4.5rem);
+    }
+
+    /* Home beside the sidebar: no photo, and the text is centred in the window */
+    html.layout-sidebar .page-skeleton .home-photo-col {
+        display: none;
+    }
+
+    html.layout-sidebar .page-skeleton .home-photo-col + .skeleton-stack {
+        align-content: center;
+        min-height: calc(100vh - 8rem);
     }
 }
 
@@ -4951,7 +4974,7 @@ html.theme-reveal::view-transition-old(root) {
 }
 
 html.theme-reveal::view-transition-new(root) {
-    animation: theme-reveal 0.6s cubic-bezier(0.5, 0, 0.2, 1) both;
+    animation: theme-reveal 0.42s cubic-bezier(0.5, 0, 0.2, 1) both;
     mix-blend-mode: normal;
 }
 

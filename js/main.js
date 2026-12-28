@@ -1008,7 +1008,39 @@ const markMatches = (text, pattern, className = '') => {
     });
 
     // Page skeleton: a link to another page of the site that takes longer than a moment swaps this
-    // page for grey placeholder shapes until the new one is ready. Styles: "Page skeleton" in style.css.
+    // page for grey shapes laid out like the page being opened, until it is ready. A page without a
+    // shape here (or a link to a spot further down a page) gets none. Styles: "Page skeleton" in
+    // style.css. When a page's layout changes, change its shape here too.
+    const bars = (height, ...widths) => widths.map((width) => `<span style="width: ${width}; height: ${height}"></span>`).join('');
+    const skeletonPage = (content, classes = '') =>
+        `<div class="pt-12 md:pt-16"><div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${classes}">${content}</div></div>`;
+    const skeletonHead = `<div class="skeleton-head">${bars('2.6rem', '24rem')}${bars('1rem', '32rem')}</div>`;
+    const courseSkeleton = skeletonPage(
+        `<div class="skeleton-head">${bars('1.6rem', '5rem')}${bars('2.6rem', '26rem')}${bars('1rem', '14rem')}</div>` +
+        `<div class="cp-layout"><div class="skeleton-stack">${bars('2.4rem', '16rem')}${bars('5.75rem', ...Array(6).fill('100%'))}</div>${bars('31rem', '100%')}</div>`);
+    const timelineSkeleton = `<div class="skeleton-stack">${bars('2.4rem', '11rem')}${bars('6.5rem', '100%', '100%', '100%')}</div>`;
+    const SKELETONS = {
+        index: skeletonPage(
+            '<div class="home-photo-col md:w-2/5 flex justify-center md:justify-start"><span class="is-round shrink-0 w-72 h-72 md:w-96 md:h-96"></span></div>' +
+            `<div class="skeleton-stack w-full md:w-3/5">${bars('3.5rem', '22rem')}${bars('1.2rem', '18rem')}${bars('1rem', '42rem', '40rem', '42rem', '26rem')}${bars('2.6rem', '9rem')}</div>`,
+            'flex flex-col md:flex-row items-center gap-12'),
+        talks: skeletonPage(skeletonHead + bars('50rem', '100%')),
+        publications: skeletonPage(
+            `<div class="skeleton-head">${bars('2.6rem', '16rem')}</div>` +
+            `<div class="pub-card">${bars('100%; min-height: 11rem', '100%')}<div class="pub-body skeleton-stack">${bars('1rem', '9rem')}${bars('1.6rem', '100%', '70%')}${bars('1rem', '50%', '100%', '85%')}${bars('2.2rem', '16rem')}</div></div>`),
+        ta: skeletonPage(
+            `${skeletonHead}<div class="skeleton-row">${bars('2.4rem', '3.5rem', '7.5rem', '7.5rem', '7.5rem')}</div>` +
+            `<div class="grid grid-cols-1 md:grid-cols-2 gap-8">${bars('10.5rem', '100%', '100%', '100%', '100%')}</div>`),
+        background: skeletonPage(`${skeletonHead}<div class="bg-columns grid grid-cols-1 gap-16">${timelineSkeleton.repeat(2)}</div>`),
+        photography:
+            '<div class="photo-hero"><div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div class="photo-hero-grid">' +
+            `<div class="skeleton-stack">${bars('1.8rem', '11rem')}${bars('3.5rem', '26rem')}${bars('1rem', '32rem', '30rem', '32rem', '20rem')}${bars('2.75rem', '15rem')}</div>` +
+            `${bars('17rem', '100%')}</div></div></div>`,
+        rl: courseSkeleton,
+        robot: courseSkeleton,
+        aicps: courseSkeleton,
+        amfai: courseSkeleton,
+    };
     let skeletonTimer = 0;
     const clearSkeleton = () => {
         clearTimeout(skeletonTimer);
@@ -1019,13 +1051,15 @@ const markMatches = (text, pattern, className = '') => {
         const link = e.target.closest('a[href]');
         if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
         const url = new URL(link.href, location.href);
-        if (url.origin !== location.origin || url.pathname === location.pathname || !/(\.html|\/)$/.test(url.pathname)) return;
+        if (url.origin !== location.origin || url.pathname === location.pathname || url.hash) return;
+        const shape = SKELETONS[url.pathname.split('/').pop().replace(/\.html$/, '') || 'index'];
+        if (!shape) return;
         clearSkeleton();
         skeletonTimer = setTimeout(() => {
             const skeleton = document.createElement('div');
             skeleton.className = 'page-skeleton';
             skeleton.setAttribute('aria-hidden', 'true');
-            skeleton.innerHTML = `<div class="page-skeleton-inner"><span class="is-title"></span><span class="is-line"></span>${'<span></span>'.repeat(6)}</div>`;
+            skeleton.innerHTML = `<div class="page-skeleton-inner">${shape}</div>`;
             document.body.appendChild(skeleton);
             skeletonTimer = setTimeout(clearSkeleton, 15000);   // the visit was stopped or failed: give the page back
         }, 300);
