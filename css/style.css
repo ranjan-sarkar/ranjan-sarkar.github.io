@@ -4931,7 +4931,41 @@ mark.course-hit {
     }
 }
 
-/* 5. Theme switch: colours fade over (js/main.js adds .theme-switching briefly) and the icon spins in.
+/* 5. Theme switch: the new theme opens as a circle growing out of the button (js/main.js sets
+   html.theme-reveal and the circle's centre and final size). Every colour changes at once underneath,
+   so the circle's edge is the only thing that moves. */
+.theme-reveal,
+.theme-reveal *,
+.theme-reveal *::before,
+.theme-reveal *::after {
+    transition: none !important;
+}
+
+html.theme-reveal::view-transition {
+    pointer-events: none;   /* the page stays clickable meanwhile */
+}
+
+html.theme-reveal::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html.theme-reveal::view-transition-new(root) {
+    animation: theme-reveal 0.6s cubic-bezier(0.5, 0, 0.2, 1) both;
+    mix-blend-mode: normal;
+}
+
+@keyframes theme-reveal {
+    from {
+        clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+    }
+
+    to {
+        clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+    }
+}
+
+/* Browsers without View Transitions: colours fade over (.theme-switching, added briefly). The icon spins in.
    Only elements that explicitly define a theme-dependent `color` transition `color` (0.4s); inheriting
    elements (`div`, `p`, `span`, `a`, `li`, `strong`, `time`, SVG `currentColor`, etc.) omit `color`
    from their transition so they track their parent's fade synchronously with zero cascading lag. */

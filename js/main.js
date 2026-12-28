@@ -604,15 +604,7 @@ const markMatches = (text, pattern, className = '') => {
 
     let themeSwitchTimer = null;
 
-    themeToggle.addEventListener('click', () => {
-        // Let colours fade over for a moment instead of snapping (see .theme-switching in style.css).
-        // Lite mode snaps: fading every element's colours at once is heavy for a weak graphics chip.
-        if (!isPerfLite()) {
-            document.documentElement.classList.add('theme-switching');
-            clearTimeout(themeSwitchTimer);
-            themeSwitchTimer = setTimeout(() => document.documentElement.classList.remove('theme-switching'), 450);
-        }
-
+    const switchTheme = () => {
         document.documentElement.classList.toggle('dark');
         try {
             localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
@@ -623,6 +615,38 @@ const markMatches = (text, pattern, className = '') => {
         themeToggle.classList.remove('is-spinning');
         void themeToggle.offsetWidth;
         themeToggle.classList.add('is-spinning');
+    };
+
+    let themeReveal = null;
+    themeToggle.addEventListener('click', () => {
+        const root = document.documentElement;
+        // Lite mode snaps: animating the whole screen is heavy for a weak graphics chip.
+        if (isPerfLite()) {
+            switchTheme();
+            return;
+        }
+        // The new theme opens as a circle growing out of the button until it covers the farthest corner
+        // (a View Transition; styles: html.theme-reveal in style.css)
+        if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const box = themeToggle.getBoundingClientRect();
+            const x = box.left + box.width / 2;
+            const y = box.top + box.height / 2;
+            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+            root.style.setProperty('--reveal-x', `${x}px`);
+            root.style.setProperty('--reveal-y', `${y}px`);
+            root.style.setProperty('--reveal-r', `${radius}px`);
+            root.classList.add('theme-reveal');
+            const reveal = document.startViewTransition(switchTheme);
+            themeReveal = reveal;
+            // a quick second click starts a new reveal, which still needs the class
+            reveal.finished.finally(() => { if (themeReveal === reveal) root.classList.remove('theme-reveal'); });
+            return;
+        }
+        // Elsewhere the colours fade over for a moment instead (see .theme-switching in style.css)
+        root.classList.add('theme-switching');
+        clearTimeout(themeSwitchTimer);
+        themeSwitchTimer = setTimeout(() => root.classList.remove('theme-switching'), 450);
+        switchTheme();
     });
 
     // --- Colour drop on the main buttons ---
