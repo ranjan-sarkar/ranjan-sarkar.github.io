@@ -781,9 +781,9 @@ const markMatches = (text, pattern, className = '') => {
     }
 
     // --- Mobile Menu ---
-    // The menu drops down over the page under the header. Opening and closing only fade and slide it
-    // (opacity and transform, which phones animate on the GPU), so it stays smooth on older phones;
-    // the header itself never changes height. Styles: .mobile-nav / .mobile-menu-button in style.css.
+    // The whole page slides down like a card and uncovers the section names above it, then springs back
+    // up to close. The button opens and closes it; so does pulling the header down, or the page back
+    // up, with a finger. Styles: .mobile-nav / html.menu-open in style.css.
     const mobileMenuButton = document.getElementById('mobile-menu-button');
     const mobileMenu = document.getElementById('mobile-menu');
     const mobileTaToggle = document.getElementById('mobile-ta-toggle');
@@ -805,33 +805,118 @@ const markMatches = (text, pattern, className = '') => {
 
         const isOpen = mobileTaSubmenu.classList.toggle('is-open');
         mobileTaToggle.setAttribute('aria-expanded', String(isOpen));
+        fitMobileMenu();   // the page makes room for the course list
+    };
+
+    const menuList = mobileMenu.firstElementChild;
+    const pageLayers = document.querySelectorAll('body > :is(header, main, footer, .bg-decor)');
+    const menuScreen = window.matchMedia('(max-width: 767.98px)');
+    const pageRoot = document.documentElement;
+    const isMenuOpen = () => pageRoot.classList.contains('menu-open');
+    let menuDrop = 0;
+
+    // How far the page slides: the height of the list (with the course list at its full height, as it
+    // may still be unfolding), always leaving 10rem of the page in view to tap or pull
+    const fitMobileMenu = () => {
+        let height = menuList.scrollHeight;
+        if (mobileTaSubmenu) {
+            height -= mobileTaSubmenu.offsetHeight;
+            if (mobileTaSubmenu.classList.contains('is-open')) height += mobileTaSubmenu.scrollHeight;
+        }
+        const pageLeft = 10 * parseFloat(getComputedStyle(pageRoot).fontSize);
+        menuDrop = Math.min(height, window.innerHeight - pageLeft);
+        pageRoot.style.setProperty('--menu-drop', `${menuDrop}px`);
+    };
+
+    // Hold the page y px down while a finger moves it; null hands it back to the stylesheet's spring
+    const placePage = (y) => {
+        pageLayers.forEach((layer) => { layer.style.translate = y === null ? '' : `0 ${y}px`; });
+        menuList.style.translate = y === null ? '' : `0 ${-y}px`;
     };
 
     const setMobileMenu = (open) => {
-        mobileMenu.classList.toggle('is-open', open);
-        mobileMenuButton.classList.toggle('is-open', open);
-        mobileMenuButton.setAttribute('aria-expanded', String(open));
         if (!open) {
             closeMobileTaSubmenu();
+        } else {
+            fitMobileMenu();
         }
+        pageRoot.classList.remove('menu-dragging');
+        pageRoot.classList.toggle('menu-open', open);
+        placePage(null);
+        mobileMenuButton.classList.toggle('is-open', open);
+        mobileMenuButton.setAttribute('aria-expanded', String(open));
+        // the page below is only a surface to tap or pull: its links stay out of reach
+        document.querySelectorAll('body > :is(main, footer)').forEach((part) => { part.inert = open; });
     };
 
-    mobileMenuButton.addEventListener('click', () => {
-        setMobileMenu(!mobileMenu.classList.contains('is-open'));
-    });
+    mobileMenuButton.addEventListener('click', () => setMobileMenu(!isMenuOpen()));
 
-    // tapping anywhere outside the header, or pressing Escape, closes it
+    // tapping the page, or pressing Escape, closes it
     document.addEventListener('click', (e) => {
-        if (mobileMenu.classList.contains('is-open') && !e.target.closest('header')) {
+        if (isMenuOpen() && !e.target.closest('header')) {
             setMobileMenu(false);
         }
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && mobileMenu.classList.contains('is-open')) {
+        if (e.key === 'Escape' && isMenuOpen()) {
             setMobileMenu(false);
             mobileMenuButton.focus();
         }
     });
+
+    // turning the phone: refit the open menu, or close it where the full header takes over
+    window.addEventListener('resize', () => {
+        if (!isMenuOpen()) return;
+        if (menuScreen.matches) fitMobileMenu();
+        else setMobileMenu(false);
+    });
+
+    // Pulling with a finger: the page follows it, stretches with resistance past the open position,
+    // and on release springs open or shut, whichever it was heading for.
+    let pull = null;
+    let pulled = false;
+    document.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;
+        pulled = false;
+        pull = null;
+        if (e.pointerType === 'mouse' || !menuScreen.matches || mobileMenu.contains(e.target)) return;
+        if (!isMenuOpen() && !e.target.closest('header')) return;
+        // from where the page is now, which may be in the middle of a spring
+        const from = parseFloat(getComputedStyle(mobileMenu.parentElement).translate.split(' ')[1]) || 0;
+        pull = { x: e.clientX, y: e.clientY, from, at: from, lastY: e.clientY, time: e.timeStamp, speed: 0 };
+    });
+    document.addEventListener('pointermove', (e) => {
+        if (!pull || !e.isPrimary) return;
+        const moved = e.clientY - pull.y;
+        if (!pulled) {
+            if (Math.hypot(moved, e.clientX - pull.x) < 10) return;   // still a tap
+            if (Math.abs(e.clientX - pull.x) > Math.abs(moved)) { pull = null; return; }
+            pulled = true;
+            fitMobileMenu();
+            pageRoot.classList.add('menu-dragging');
+        }
+        const y = pull.from + moved;
+        pull.at = y > menuDrop ? menuDrop + (y - menuDrop) * 0.3 : Math.max(y, 0);
+        pull.speed = (e.clientY - pull.lastY) / Math.max(e.timeStamp - pull.time, 1);   // px per ms
+        pull.lastY = e.clientY;
+        pull.time = e.timeStamp;
+        placePage(pull.at);
+    });
+    const endPull = (e) => {
+        if (!pull || !e.isPrimary) return;
+        const speed = e.timeStamp - pull.time < 80 ? pull.speed : 0;   // held still before letting go
+        if (pulled) setMobileMenu(pull.at + speed * 150 > menuDrop / 2);
+        pull = null;
+    };
+    document.addEventListener('pointerup', endPull);
+    document.addEventListener('pointercancel', endPull);
+    // a short pull can still end in a click: it must not also press what is under the finger
+    document.addEventListener('click', (e) => {
+        if (!pulled || !e.detail) return;
+        pulled = false;
+        e.preventDefault();
+        e.stopPropagation();
+    }, true);
 
     if (mobileTaToggle) {
         mobileTaToggle.addEventListener('click', (e) => {
@@ -841,8 +926,8 @@ const markMatches = (text, pattern, className = '') => {
         });
     }
 
-    // Close mobile menu when a link is clicked
-    document.querySelectorAll('#mobile-menu a').forEach(link => {
+    // Close mobile menu when a link is clicked, or the search opens
+    document.querySelectorAll('#mobile-menu a, #search-button').forEach(link => {
         link.addEventListener('click', () => setMobileMenu(false));
     });
 
@@ -897,6 +982,32 @@ const markMatches = (text, pattern, className = '') => {
         frame.addEventListener('load', reveal, { once: true });
         setTimeout(reveal, 20000);   // never keep the slides hidden if the load event goes missing
     });
+
+    // Page skeleton: a link to another page of the site that takes longer than a moment swaps this
+    // page for grey placeholder shapes until the new one is ready. Styles: "Page skeleton" in style.css.
+    let skeletonTimer = 0;
+    const clearSkeleton = () => {
+        clearTimeout(skeletonTimer);
+        document.querySelector('.page-skeleton')?.remove();
+    };
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const link = e.target.closest('a[href]');
+        if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+        const url = new URL(link.href, location.href);
+        if (url.origin !== location.origin || url.pathname === location.pathname || !/(\.html|\/)$/.test(url.pathname)) return;
+        clearSkeleton();
+        skeletonTimer = setTimeout(() => {
+            const skeleton = document.createElement('div');
+            skeleton.className = 'page-skeleton';
+            skeleton.setAttribute('aria-hidden', 'true');
+            skeleton.innerHTML = `<div class="page-skeleton-inner"><span class="is-title"></span><span class="is-line"></span>${'<span></span>'.repeat(6)}</div>`;
+            document.body.appendChild(skeleton);
+            skeletonTimer = setTimeout(clearSkeleton, 15000);   // the visit was stopped or failed: give the page back
+        }, 300);
+    });
+    // Back / Forward can bring this page back exactly as it was left
+    window.addEventListener('pageshow', (e) => { if (e.persisted) clearSkeleton(); });
 
     // Scroll animation logic
     const scrollAnimateElements = document.querySelectorAll('.scroll-animate');

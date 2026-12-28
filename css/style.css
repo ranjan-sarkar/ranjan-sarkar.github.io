@@ -1010,7 +1010,80 @@ img.is-loaded {
     }
 }
 
+/* Page skeleton: when the next page is slow to arrive, grey shapes of a heading, text and cards take
+   the page's place under the header (or beside the sidebar), and the new page fades in over them
+   (main.js, "Page skeleton"). The shapes pulse by opacity only, which any device animates smoothly. */
+.page-skeleton {
+    position: fixed;
+    inset: 0;
+    z-index: 39;   /* just under the header */
+    overflow: hidden;
+    padding: 9rem 1rem 2rem;
+    background-color: var(--bg-light-secondary);
+    animation: image-fade-in 0.25s ease-out;
+}
+
+.dark .page-skeleton {
+    background-color: var(--bg-dark-primary);
+}
+
+.page-skeleton-inner {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 72rem;
+    margin: 0 auto;
+    animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.page-skeleton span {
+    height: 13rem;
+    border-radius: 1rem;
+    background-color: var(--skeleton-base);
+}
+
+.page-skeleton .is-title,
+.page-skeleton .is-line {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(70%, 24rem);
+    height: 2.25rem;
+    border-radius: 0.6rem;
+}
+
+.page-skeleton .is-line {
+    width: min(90%, 36rem);
+    height: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .page-skeleton-inner {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .page-skeleton-inner {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1280px) {
+    html.layout-sidebar .page-skeleton {
+        left: var(--side-w);
+        padding-top: 5rem;
+    }
+}
+
+@keyframes skeleton-pulse {
+    to {
+        opacity: 0.5;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .page-skeleton,
+    .page-skeleton-inner,
     img.is-loading,
     .seminar-embed.is-loading,
     img.is-loaded {
@@ -1307,47 +1380,124 @@ header nav a.active,
     }
 }
 
-/* Mobile menu (phones and small tablets): a panel that drops down over the page from under the header.
-   It is light on older phones: it never changes the header's height or pushes the page (the header
-   has a background blur, which is costly to redraw every frame), and only opacity and transform are
-   animated, which the phone's GPU handles. Opening: the panel fades in sliding down 8px and its links
-   follow one after another; closing is a quicker fade back up. visibility switches off only once the
-   closing fade has finished, so the hidden panel cannot be tapped. */
-header .mobile-nav {
-    position: absolute;
-    top: calc(100% - 1px);
-    left: 0;
-    right: 0;
-    z-index: 2;
-    max-height: calc(100vh - 4rem - var(--header-extra));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background-color: rgba(255, 255, 255, 0.72);
-    border-top: 0;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.22);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-8px);
-    will-change: opacity, transform;
-    transition: opacity 0.16s ease-in, transform 0.16s ease-in, visibility 0s linear 0.16s;
+/* Mobile menu (phones and small tablets): the whole page slides down like a card, with rounded top
+   corners and a shadow, and uncovers the section names above it (js/main.js, "Mobile Menu").
+   The page's layers (header, main, footer, background) all move by --menu-drop, the height of the
+   list. The menu is a tall sheet fixed to the top edge of the header, so it also hides the page
+   text that has scrolled above the header; its list moves the opposite way by the same amount, so
+   it stands still on the screen while the page slides off it. Only translate is animated.
+   While a finger drags the page, main.js sets translate directly (html.menu-dragging); letting go
+   springs it open or shut. */
+:root {
+    --menu-radius: 1.75rem;
+    --menu-spring: 0.6s cubic-bezier(0.3, 1.2, 0.5, 1);
+    --menu-spring-open: 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-.mobile-nav.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: none;
-    transition: opacity 0.22s ease-out, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+/* real springs where linear() is known: past the mark, back, settle (softer on closing) */
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --menu-spring: 0.6s linear(0, 0.038, 0.129, 0.248, 0.376, 0.5, 0.613, 0.711, 0.793, 0.86, 0.911, 0.95, 0.977, 0.997, 1.009, 1.016, 1.019, 1.02, 1.019, 1.017, 1.015, 1.012, 1.01, 1.007, 1.006, 1.004, 1.003, 1.002, 1);
+        --menu-spring-open: 0.75s linear(0, 0.052, 0.176, 0.337, 0.505, 0.663, 0.797, 0.905, 0.984, 1.037, 1.068, 1.082, 1.083, 1.075, 1.063, 1.05, 1.036, 1.023, 1.013, 1.005, 0.999, 0.996, 0.994, 0.993, 0.993, 0.994, 0.995, 0.996, 1);
+    }
+}
+
+header .mobile-nav {
+    position: absolute;
+    top: calc(var(--menu-radius) - 100vh);   /* reaches in behind the rounded corners */
+    left: 0;
+    right: 0;
+    z-index: -1;
+    height: 100vh;
+    overflow: hidden;
+    background-color: var(--border-light);
+    border-top: 0;
+    visibility: hidden;
+    transition: visibility 0s linear 0.6s;
 }
 
 .dark header .mobile-nav {
-    background-color: rgba(15, 23, 42, 0.74);
-    border-bottom-color: rgba(148, 163, 184, 0.22);
-    box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.65);
+    background-color: #060a14;
+}
+
+.mobile-nav > div {
+    position: absolute;
+    top: calc(100vh - var(--menu-radius));
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 10rem);
+    max-height: calc(100dvh - 10rem);   /* main.js caps --menu-drop the same way */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 767.98px) {
+    body > :is(main, footer, .bg-decor),
+    .mobile-nav > div {
+        transition: translate var(--menu-spring);
+    }
+
+    header.sticky {
+        transition: translate var(--menu-spring), transform var(--header-ease), box-shadow 0.3s ease;
+    }
+
+    header::before {
+        transition: border-radius 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* the header can be pulled down to open the menu, so a swipe on it does not scroll the page */
+    header > .container {
+        touch-action: pinch-zoom;
+    }
+
+    html.menu-open {
+        overflow: hidden;
+        --menu-spring: var(--menu-spring-open);
+    }
+
+    html.menu-open body {
+        touch-action: pinch-zoom;
+        cursor: pointer;   /* iOS only reports taps on the page itself when it looks clickable */
+    }
+
+    html.menu-open body > :is(header, main, footer, .bg-decor) {
+        translate: 0 var(--menu-drop);
+    }
+
+    html.menu-open .mobile-nav > div {
+        translate: 0 calc(-1 * var(--menu-drop));
+    }
+
+    html:is(.menu-open, .menu-dragging) header .mobile-nav {
+        visibility: visible;
+        transition: none;
+    }
+
+    html:is(.menu-open, .menu-dragging) header.sticky {
+        transform: none;
+    }
+
+    html:is(.menu-open, .menu-dragging) header::before {
+        border-radius: var(--menu-radius) var(--menu-radius) 0 0;
+        background-color: var(--bg-light-secondary);
+        box-shadow: 0 -10px 30px -6px rgba(15, 23, 42, 0.28), 0 -2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    html.dark:is(.menu-open, .menu-dragging) header::before {
+        background-color: var(--bg-dark-primary);
+        box-shadow: 0 -12px 34px -4px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(148, 163, 184, 0.28);
+    }
+
+    html.menu-open #scroll-to-top {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    html.menu-dragging body > :is(header, main, footer, .bg-decor),
+    html.menu-dragging .mobile-nav > div {
+        transition: none;
+        will-change: translate;
+    }
 }
 
 header .mobile-nav a:hover,
@@ -1359,24 +1509,6 @@ header .mobile-nav a:focus-visible {
 .dark header .mobile-nav a:focus-visible {
     background-color: rgba(129, 140, 248, 0.12);
 }
-
-/* the links slide in one after another (the TA course list keeps its own open/close animation) */
-.mobile-nav > div > :not(.mobile-ta-submenu) {
-    opacity: 0;
-    transform: translateY(-4px);
-    transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.mobile-nav.is-open > div > :not(.mobile-ta-submenu) {
-    opacity: 1;
-    transform: none;
-    transition: opacity 0.25s ease-out, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.mobile-nav.is-open > div > :nth-child(2) { transition-delay: 0.03s; }
-.mobile-nav.is-open > div > :nth-child(3) { transition-delay: 0.06s; }
-.mobile-nav.is-open > div > :nth-child(4) { transition-delay: 0.09s; }
-.mobile-nav.is-open > div > :nth-child(n + 5) { transition-delay: 0.12s; }
 
 /* menu button: the bars and the cross sit on top of each other and cross-fade with a quarter turn */
 .mobile-menu-button {
@@ -1405,10 +1537,13 @@ header .mobile-nav a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mobile-nav,
-    .mobile-nav > div > :not(.mobile-ta-submenu),
     .mobile-menu-button > i {
         transform: none !important;
+    }
+
+    body > :is(header, main, footer, .bg-decor),
+    .mobile-nav > div {
+        transition: none !important;
     }
 }
 
@@ -5969,7 +6104,6 @@ footer .search-target {
     color: #fff;
     font-weight: 500;
     text-decoration: none;
-    box-shadow: 0 10px 25px -8px rgba(79, 70, 229, 0.6);
     transform: translateY(-160%);
     transition: transform 0.2s ease;
 }
@@ -5977,6 +6111,7 @@ footer .search-target {
 .skip-link:focus {
     outline: 2px solid #fff;
     outline-offset: -4px;
+    box-shadow: 0 10px 25px -8px rgba(79, 70, 229, 0.6);
     transform: none;
 }
 
@@ -6206,7 +6341,6 @@ footer .search-target {
 .perf-lite .modal,
 .perf-lite .search-overlay,
 .perf-lite header .ta-dropdown-menu,
-.perf-lite header .mobile-nav,
 .perf-lite .research-card,
 .perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
@@ -6219,7 +6353,6 @@ footer .search-target {
 }
 
 .perf-lite header .ta-dropdown-menu,
-.perf-lite header .mobile-nav,
 .perf-lite .research-card,
 .perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
@@ -6231,7 +6364,6 @@ footer .search-target {
 }
 
 .perf-lite.dark header .ta-dropdown-menu,
-.perf-lite.dark header .mobile-nav,
 .perf-lite.dark .research-card,
 .perf-lite.dark #course-grid .ta-card,
 .perf-lite.dark .ta-feature,
@@ -6250,10 +6382,17 @@ footer .search-target {
     background: rgba(15, 23, 42, 0.6);
 }
 
-.perf-lite .news-new-tag::before,
-.perf-lite img.is-loading,
-.perf-lite .seminar-embed.is-loading {
+.perf-lite .news-new-tag::before {
     animation: none;
+}
+
+/* the sweep redraws the whole picture area; a pulse of its opacity does not */
+@media (prefers-reduced-motion: no-preference) {
+    .perf-lite img.is-loading,
+    .perf-lite .seminar-embed.is-loading {
+        background-image: none;
+        animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+    }
 }
 
 /* =====================================================================

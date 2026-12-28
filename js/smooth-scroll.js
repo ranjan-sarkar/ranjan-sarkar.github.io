@@ -7,8 +7,8 @@
 // Left native (Lenis not started) when the visitor asks for reduced motion, or if the CDN fails.
 // Scrollable boxes inside the page (popups, menus, search results, the photo list) scroll on their
 // own (allowNestedScroll), and sideways trackpad swipes are left to the photo carousels.
-// While a popup, the search panel or the photo viewer holds the page still (html.modal-open,
-// html.search-open, html.photo-lightbox-open in style.css), Lenis is paused too.
+// While a popup, the search panel, the photo viewer or the phone menu holds the page still
+// (html.modal-open, html.search-open, html.photo-lightbox-open, html.menu-open in style.css), Lenis is paused too.
 (() => {
     const root = document.documentElement;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,11 +34,15 @@
             else window.scrollTo({ top: target, behavior });
             return;
         }
+        syncLock();   // a menu or popup closed by this same click has let go: Lenis ignores scrolls while paused
         let offset = 0;
         if (isElement) {
             offset = block === 'center'
                 ? -(window.innerHeight - target.getBoundingClientRect().height) / 2
                 : -(parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+            // the phone menu may still be sliding the page back up: aim for where the target will rest
+            const layer = target.closest('body > *');
+            offset -= (layer && parseFloat(getComputedStyle(layer).translate.split(' ')[1])) || 0;
         }
         lenis.scrollTo(target, { offset, duration: 1.2 });
     };
@@ -47,7 +51,7 @@
     window.siteLenis = lenis;
 
     // Pause while something holds the page still; resume when it lets go.
-    const LOCK_CLASSES = ['modal-open', 'search-open', 'photo-lightbox-open'];
+    const LOCK_CLASSES = ['modal-open', 'search-open', 'photo-lightbox-open', 'menu-open'];
     let locked = false;
     const syncLock = () => {
         const now = LOCK_CLASSES.some((name) => root.classList.contains(name));
