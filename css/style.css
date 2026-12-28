@@ -4954,13 +4954,13 @@ mark.course-hit {
     }
 }
 
-/* 5. Theme switch: the new theme opens as a circle growing out of the button (js/main.js sets
-   html.theme-reveal and the circle's centre and final size). Every colour changes at once underneath,
-   so the circle's edge is the only thing that moves. */
-.theme-reveal,
-.theme-reveal *,
-.theme-reveal *::before,
-.theme-reveal *::after {
+/* 5. Theme switch: the new theme opens as a circle growing out of the button (js/main.js). Every
+   colour changes at once, out of sight, so only the circle has to be animated.
+   .theme-switching is on just for that instant: no element starts a colour fade of its own. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
     transition: none !important;
 }
 
@@ -4968,151 +4968,21 @@ html.theme-reveal::view-transition {
     pointer-events: none;   /* the page stays clickable meanwhile */
 }
 
-html.theme-reveal::view-transition-old(root) {
-    animation: none;
-    mix-blend-mode: normal;
-}
-
+html.theme-reveal::view-transition-old(root),
 html.theme-reveal::view-transition-new(root) {
-    animation: theme-reveal 0.42s cubic-bezier(0.5, 0, 0.2, 1) both;
+    animation: none;   /* no cross-fade: main.js opens the circle on the new page */
     mix-blend-mode: normal;
 }
 
-@keyframes theme-reveal {
-    from {
-        clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
-    }
-
-    to {
-        clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-    }
-}
-
-/* Browsers without View Transitions: colours fade over (.theme-switching, added briefly). The icon spins in.
-   Only elements that explicitly define a theme-dependent `color` transition `color` (0.4s); inheriting
-   elements (`div`, `p`, `span`, `a`, `li`, `strong`, `time`, SVG `currentColor`, etc.) omit `color`
-   from their transition so they track their parent's fade synchronously with zero cascading lag. */
-.theme-switching,
-.theme-switching *,
-.theme-switching *::before,
-.theme-switching *::after {
-    transition: background-color 0.4s ease, border-color 0.4s ease !important;
-}
-
-.theme-switching :is(
-    body,
-    .themed-text-primary,
-    .themed-text-secondary,
-    .themed-accent,
-    [class*="dark:text-"],
-    header nav a.active,
-    .mobile-nav a.active,
-    .ta-dropdown-menu a.is-active,
-    .ta-dropdown-menu a:hover,
-    .ta-dropdown-menu a:focus-visible,
-    .bg-decor,
-    .more-link,
-    .more-link-arrow,
-    .home-role,
-    .home-bio dt,
-    .home-bio dt i,
-    .home-bio-tags li,
-    .resume-btn,
-    .social-icon-link,
-    .research-card-icon,
-    .news-more-btn,
-    .pub-link,
-    .news-action,
-    .news-new-tag,
-    .citation-pre,
-    #cite-copy-status,
-    .modal-close,
-    .modal-btn-soft,
-    .modal-btn-soft .modal-btn-arrow,
-    .modal-btn-solid,
-    .action-btn-outline,
-    .affiliation-name,
-    .timeline-date,
-    .timeline-current,
-    .bg-heading-icon,
-    .bg-secondary-btn,
-    .talk-tag,
-    .talk-meta,
-    .talk-meta-icon,
-    .ta-feature-code,
-    .ta-feature-term,
-    .ta-feature-go,
-    .card-instructor-icon,
-    .ta-card-code,
-    .ta-card-term,
-    .ta-card-more,
-    .course-filter-icon,
-    .course-filter-clear,
-    #course-filter-input,
-    .course-chip,
-    .course-filter-status,
-    .course-match,
-    .course-match i,
-    .course-filter-empty-icon,
-    .course-filter-reset,
-    .cp-code,
-    .cp-heading-icon,
-    .cp-count,
-    .cp-num,
-    .cp-meta i,
-    .cp-tags li,
-    .cp-open,
-    .cp-facts dt,
-    .cp-facts dt i,
-    .cp-facts dd,
-    .cp-avatar,
-    .cp-syllabus li,
-    .cp-syllabus strong,
-    .cp-empty,
-    .cp-empty i,
-    .cp-official,
-    .search-panel,
-    .search-field-icon,
-    .search-esc,
-    .search-footer,
-    .search-group-label,
-    .search-result-title,
-    .search-result-text,
-    .search-result-icon,
-    .search-result mark,
-    .search-message-title,
-    .search-message-hint,
-    .search-message-icon,
-    .search-group-badge,
-    .search-recent-clear,
-    .search-recent-remove,
-    .skip-link,
-    .notfound-code,
-    .notfound-btn,
-    .notfound-card,
-    .notfound-card-icon,
-    .photo-eyebrow,
-    .photo-profile-btn,
-    .photo-place,
-    .photo-place i,
-    .story-total,
-    .story-place,
-    .story-title,
-    .story-text,
-    .story-hint,
-    .story-now,
-    .photo-chip,
-    .photo-title,
-    .photo-text,
-    .photo-credit
-),
-.theme-switching .cp-syllabus li::before,
-.theme-switching .social-icon-link::before,
-.theme-switching .photo-chip::before,
-.theme-switching #search-button::after,
-.theme-switching #theme-toggle::after,
-.theme-switching #course-filter-input::placeholder {
-    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease !important;
+/* Lite mode, and browsers without View Transitions: a plain circle in the new background colour
+   covers the page, the theme switches behind it, and it fades away. Only transform and opacity
+   move, so it stays smooth on a weak graphics chip. */
+.theme-drop {
+    position: fixed;
+    z-index: 100;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
 }
 
 #theme-toggle.is-spinning svg {
@@ -6391,7 +6261,7 @@ footer .search-target {
    opening ripple runs below ~33 fps, e.g. in battery saver). It turns off the effects that make a
    weak graphics chip redraw large areas: the frosted-glass blur behind popups
    and behind the header and sidebar (solid instead), and the endless shimmers. Everything keeps
-   its layout and colours; the theme switch snaps instead of fading (main.js), and the background
+   its layout and colours; the theme switch uses a plain circle (.theme-drop), and the background
    lines stay still. Hover effects, the section fade-ins and the photo zoom stay: they only move
    or fade an element, which even an old graphics chip does smoothly.
    ===================================================================== */
