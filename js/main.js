@@ -644,49 +644,115 @@ const markMatches = (text, pattern, className = '') => {
     themeOrigin.className = 'theme-origin';
     themeToggle.appendChild(themeOrigin);
 
+    // Where the running transition has put a named element; null if it does not have it
+    const placeInReveal = (name) => {
+        const { transform } = getComputedStyle(document.documentElement, `::view-transition-group(${name})`);
+        if (!transform.startsWith('matrix')) return null;
+        const { e: x, f: y } = new DOMMatrix(transform);
+        return { x, y };
+    };
+
     // Centre of the button and size of the screen, as the running transition sees them. On phones its
     // area also covers the address bar, so the button's place on the page would be too high up.
     const revealArea = () => {
-        const root = document.documentElement;
-        const { transform } = getComputedStyle(root, '::view-transition-group(theme-origin)');
-        if (transform.startsWith('matrix')) {
-            const { e: x, f: y } = new DOMMatrix(transform);
-            const area = getComputedStyle(root, '::view-transition-group(root)');
-            return { x, y, width: parseFloat(area.width), height: parseFloat(area.height) };
+        const origin = placeInReveal('theme-origin');
+        if (origin) {
+            const area = getComputedStyle(document.documentElement, '::view-transition-group(root)');
+            return { ...origin, width: parseFloat(area.width), height: parseFloat(area.height) };
         }
         const box = themeToggle.getBoundingClientRect();
         return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: window.innerWidth, height: window.innerHeight };
     };
 
+    // Phones: the address bar slides away and back while scrolling, and the browser fits the page to it
+    // only once the scroll and the touch are over. In between, a transition would draw the page as if
+    // the bar were still away, too high by its height: the header would vanish under it. That state
+    // shows: a fixed full-height layer is not as tall as the visible page.
+    const touchScreen = window.matchMedia('(hover: none), (max-width: 767.98px)');
+    const fixedLayer = document.querySelector('.bg-decor');
+    const barFitted = () => !touchScreen.matches || !fixedLayer
+        || Math.abs(fixedLayer.offsetHeight - window.innerHeight) <= 1;
+    let pageMovedAt = -Infinity;
+    const pageMoved = () => { pageMovedAt = performance.now(); };
+    window.addEventListener('scroll', pageMoved, { passive: true });
+    window.addEventListener('resize', pageMoved);
+
+    // calls back with true once the page fits and has held still for 3 frames, or false after half a second
+    const whenBarFitted = (done) => {
+        if (barFitted() && (!touchScreen.matches || performance.now() - pageMovedAt > 600)) { done(true); return; }
+        const started = performance.now();
+        let height = null;
+        let calm = 0;
+        const check = () => {
+            calm = barFitted() && window.innerHeight === height ? calm + 1 : 0;
+            height = window.innerHeight;
+            if (calm >= 3) done(true);
+            else if (performance.now() - started > 500) done(false);
+            else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+    };
+
+    // without a transition: the page switches and its content fades back in; the header never leaves
+    const switchInPlace = () => {
+        switchTheme();
+        document.querySelectorAll('body > :is(main, footer)').forEach((part) => {
+            part.animate({ opacity: [0.3, 1] }, { duration: 200, easing: 'ease-out' });
+        });
+    };
+
     let themeReveal = null;
+    let themeWaiting = false;
     themeToggle.addEventListener('click', () => {
+        if (themeWaiting) return;
+        if (!document.startViewTransition) { switchInPlace(); return; }
+        themeWaiting = true;
+        whenBarFitted((fitted) => {
+            themeWaiting = false;
+            if (fitted) revealTheme();
+            else switchInPlace();
+        });
+    });
+
+    const revealTheme = () => {
         const root = document.documentElement;
-        // no View Transitions: the page switches and its content fades back in
-        if (!document.startViewTransition) {
-            switchTheme();
-            document.body.animate({ opacity: [0.3, 1] }, { duration: 200, easing: 'ease-out' });
-            return;
-        }
         const fadeOnly = circleTooSlow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         root.classList.add('theme-reveal');
         const reveal = document.startViewTransition(switchTheme);
         themeReveal = reveal;
+        // the address bar moves meanwhile: drop the pictures and show the page itself, already switched
+        const dropReveal = () => { if (!barFitted() || window.innerHeight !== height) reveal.skipTransition(); };
+        const height = window.innerHeight;
+        const viewports = touchScreen.matches ? [window, window.visualViewport].filter(Boolean) : [];
+        viewports.forEach((viewport) => viewport.addEventListener('resize', dropReveal));
         reveal.ready.then(() => {
-            const pseudoElement = '::view-transition-new(root)';
-            if (fadeOnly) {
-                root.animate({ opacity: [0, 1], clipPath: ['none', 'none'] }, { duration: 180, easing: 'ease-out', fill: 'both', pseudoElement });
-                return;
-            }
+            dropReveal();
+            // the page, and on phones the header, which is a layer of its own (style.css)
+            const layers = { root: { x: 0, y: 0 } };
+            const header = placeInReveal('site-header');
+            if (header) layers['site-header'] = header;
             const { x, y, width, height } = revealArea();
             const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
-            watchCircle(root.animate(
-                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both', pseudoElement },
-            ));
+            const [circle] = Object.entries(layers).map(([name, layer]) => {
+                const pseudoElement = `::view-transition-new(${name})`;
+                if (fadeOnly) {
+                    return root.animate({ opacity: [0, 1], clipPath: ['none', 'none'] }, { duration: 180, easing: 'ease-out', fill: 'both', pseudoElement });
+                }
+                // one and the same circle, measured from each layer's own corner
+                const centre = `${x - layer.x}px ${y - layer.y}px`;
+                return root.animate(
+                    { clipPath: [`circle(0px at ${centre})`, `circle(${radius}px at ${centre})`] },
+                    { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both', pseudoElement },
+                );
+            });
+            if (!fadeOnly) watchCircle(circle);
         }).catch(() => { });   // skipped (a second click, a hidden tab): the theme has switched anyway
         // a quick second click starts a new reveal, which still needs the class
-        reveal.finished.finally(() => { if (themeReveal === reveal) root.classList.remove('theme-reveal'); });
-    });
+        reveal.finished.finally(() => {
+            viewports.forEach((viewport) => viewport.removeEventListener('resize', dropReveal));
+            if (themeReveal === reveal) root.classList.remove('theme-reveal');
+        });
+    };
 
     // --- Colour drop on the main buttons ---
     // It spreads from where the pointer enters and drains where it leaves (same buttons as "The colour drop" in style.css)
