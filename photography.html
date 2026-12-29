@@ -283,7 +283,7 @@
              and a full-screen viewer. Unsplash photos are hot-linked from images.unsplash.com, as Unsplash asks;
              500px photos are saved in Content/photography/ (500px image links expire). Each photo links back to
              its page and carries a small Unsplash / 500px badge. To add a photo, copy a <figure class="photo-item">
-             and set its id, image, page link, data-source, width / height, data-group, title, sentence and place;
+             and set its id, image, page link, data-source, width / height, data-group, title, sentence (shown in the viewer) and place;
              to show it in the carousel too, copy a <li class="photo-slide"> and point data-open at the figure's id. Styles: "Photography page" in style.css; behaviour: js/photography.js -->
         <!-- Banner: one photo behind the whole first screen, header included. To change it, swap the image, its
              alt text, the credit button (data-open is the photo's id in the gallery below) and data-sun (where the
@@ -595,7 +595,6 @@
                                 width="1024" height="777" loading="lazy" decoding="async"
                                 alt="Mughal Grandeur: A low, wide angle that lets the tomb fill the sky. Mughal symmetry at its boldest.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Mughal Grandeur</span>
@@ -611,7 +610,6 @@
                                 width="480" height="657" loading="lazy" decoding="async"
                                 alt="Dusk Through the Window: Open window frames and a sky turning violet and pink as the day ends over the trees.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Dusk Through the Window</span>
@@ -627,7 +625,6 @@
                                 width="480" height="641" loading="lazy" decoding="async"
                                 alt="Before the Lights Come On: Floodlights stand still while the last colour drains out of the sky.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Before the Lights Come On</span>
@@ -643,7 +640,6 @@
                                 width="1024" height="768" loading="lazy" decoding="async"
                                 alt="Howrah Bridge: Morning fog over the Hooghly, the bridge half-drawn in mist and pigeons on the ghat.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Howrah Bridge</span>
@@ -659,7 +655,6 @@
                                 width="480" height="744" loading="lazy" decoding="async"
                                 alt="Heritage in Symmetry: A straight path to the main building. The lawns, the columns and the clock all line up.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Heritage in Symmetry</span>
@@ -675,7 +670,6 @@
                                 width="1024" height="768" loading="lazy" decoding="async"
                                 alt="Squares of Noon: Pillars in a row, and noon drawing squares of light.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Squares of Noon</span>
@@ -691,7 +685,6 @@
                                 width="1024" height="689" loading="lazy" decoding="async"
                                 alt="Journey of Old Age: A retired testing van, its yellow paint fading, resting among the weeds.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Journey of Old Age</span>
@@ -707,7 +700,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="Looking Up: Clean white lines against a deep blue sky. Sometimes the best angle is straight up.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Looking Up</span>
@@ -723,7 +715,6 @@
                                 width="1024" height="578" loading="lazy" decoding="async"
                                 alt="Mountain over the Lake: Still water, green hills and a heavy monsoon sky.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Mountain over the Lake</span>
@@ -739,7 +730,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="Blossom: Pink blossom overhead and a lone cyclist on a quiet morning road.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Blossom</span>
@@ -755,7 +745,6 @@
                                 width="768" height="1024" loading="lazy" decoding="async"
                                 alt="Nehru Museum: The old Hijli building, now the Nehru Museum, in white and red under a bright sky.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Nehru Museum</span>
@@ -771,7 +760,6 @@
                                 width="480" height="335" loading="lazy" decoding="async"
                                 alt="Golden Corridor: The setting sun spills across the floor of Takshashila, the building our lab calls home.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Golden Corridor</span>
@@ -787,7 +775,6 @@
                                 width="480" height="327" loading="lazy" decoding="async"
                                 alt="City at Dusk: A hazy sun sinking over the skyline, seen from high above the city.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">City at Dusk</span>
@@ -803,7 +790,6 @@
                                 width="768" height="1024" loading="lazy" decoding="async"
                                 alt="Through the Sunflowers: The Main Building of IIT Kharagpur, seen past a bed of sunflowers.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Through the Sunflowers</span>
@@ -819,7 +805,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="Through the Branches: The sun slips behind the old trees that line the campus road.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Through the Branches</span>
@@ -835,7 +820,6 @@
                                 width="768" height="1024" loading="lazy" decoding="async"
                                 alt="Morning Gratitude: Soft light through old branches, a quiet thank-you to the morning.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Morning Gratitude</span>
@@ -851,7 +835,6 @@
                                 width="480" height="357" loading="lazy" decoding="async"
                                 alt="Humayun&#x27;s Tomb: Red sandstone and white marble, still holding the afternoon light after four and a half centuries.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Humayun&#x27;s Tomb</span>
@@ -867,7 +850,6 @@
                                 width="480" height="652" loading="lazy" decoding="async"
                                 alt="The Everyday Gate: The gate I walk through most days, under a canopy of yellow bloom.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">The Everyday Gate</span>
@@ -883,7 +865,6 @@
                                 width="1024" height="578" loading="lazy" decoding="async"
                                 alt="Kash Ful: Wild kash flowers swaying in the wind, a sure sign that autumn and Durga Puja are near.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Kash Ful</span>
@@ -899,7 +880,6 @@
                                 width="1024" height="768" loading="lazy" decoding="async"
                                 alt="String Lights: Diwali lights radiating out from under the clock tower.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">String Lights</span>
@@ -915,7 +895,6 @@
                                 width="1024" height="686" loading="lazy" decoding="async"
                                 alt="Diwali Lighting at Night: A canopy of lights, and the night forgets it was dark.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Diwali Lighting at Night</span>
@@ -931,7 +910,6 @@
                                 width="480" height="341" loading="lazy" decoding="async"
                                 alt="Between the Woods: A road running under a roof of branches. Kharagpur&#x27;s quiet green tunnels.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Between the Woods</span>
@@ -947,7 +925,6 @@
                                 width="480" height="670" loading="lazy" decoding="async"
                                 alt="The Tower, Framed: The Main Building&#x27;s tower peeking out from the leaves and clouds.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">The Tower, Framed</span>
@@ -963,7 +940,6 @@
                                 width="1024" height="577" loading="lazy" decoding="async"
                                 alt="Above the Green: The old tower rises above a sea of leaves.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Above the Green</span>
@@ -979,7 +955,6 @@
                                 width="755" height="1024" loading="lazy" decoding="async"
                                 alt="Sunset on the Ganga: Evening colours over the river, near a ghat of the Ganga.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Sunset on the Ganga</span>
@@ -995,7 +970,6 @@
                                 width="480" height="324" loading="lazy" decoding="async"
                                 alt="Winter Sunrise: An empty road and a low winter sun. The day hasn&#x27;t started yet.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Winter Sunrise</span>
@@ -1011,7 +985,6 @@
                                 width="1024" height="578" loading="lazy" decoding="async"
                                 alt="Morning of Autumn: Sunlight through the shade of an old tree on a beautiful autumn morning.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Morning of Autumn</span>
@@ -1027,7 +1000,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="Morning: A street light, a flowering tree and a clear blue sky to start the day.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Morning</span>
@@ -1043,7 +1015,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="Takshashila at Evening: The day winding down. A parked cycle and the last light on the walls.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Takshashila at Evening</span>
@@ -1059,7 +1030,6 @@
                                 width="1024" height="633" loading="lazy" decoding="async"
                                 alt="Bulb in the Dark: One small bulb, holding back the whole night.">
                             <span class="photo-source is-500px" title="On 500px" aria-hidden="true"><i class="fa-brands fa-500px"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Bulb in the Dark</span>
@@ -1075,7 +1045,6 @@
                                 width="480" height="680" loading="lazy" decoding="async"
                                 alt="Autumn Light: Sunlight cutting through the haze on an autumn morning walk.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">Autumn Light</span>
@@ -1091,7 +1060,6 @@
                                 width="480" height="640" loading="lazy" decoding="async"
                                 alt="A Quiet Corner: A small kiosk, a green lawn and a slow afternoon between classes.">
                             <span class="photo-source is-unsplash" title="On Unsplash" aria-hidden="true"><i class="fa-brands fa-unsplash"></i></span>
-                            <span class="photo-zoom" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
                         </button>
                         <figcaption>
                             <span class="photo-title">A Quiet Corner</span>

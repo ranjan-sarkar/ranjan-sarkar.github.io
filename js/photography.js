@@ -177,6 +177,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- Light on the banner's name ---
+    // Tells the glow in the name where the mouse is (.photo-hero h1 in style.css).
+    const heroTitle = document.getElementById('photo-hero-title');
+    heroTitle?.addEventListener('pointermove', ({ clientX, clientY }) => {
+        const box = heroTitle.getBoundingClientRect();
+        heroTitle.style.setProperty('--light-x', `${clientX - box.left}px`);
+        heroTitle.style.setProperty('--light-y', `${clientY - box.top}px`);
+    });
+
     // --- Prints on phones ---
     // Phones have no hover, so there the fanned prints spread apart as the page scrolls instead:
     // --spread goes from 0 (resting) to 1 (fully spread) while the stack moves up the screen.

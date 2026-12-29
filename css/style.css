@@ -3199,6 +3199,110 @@ html.modal-open {
     border-color: var(--accent-dark);
 }
 
+/* Phones: the news is a timeline of cards. The date heads its card instead of taking a column beside
+   it, so the text gets the width; a rail with a dot for every item runs down the left. */
+@media (max-width: 767px) {
+    #news-container {
+        position: relative;
+        padding-left: 1.875rem;
+    }
+
+    #news-container::before {
+        content: '';
+        position: absolute;
+        top: 1.5rem;
+        bottom: 0;
+        left: calc(0.625rem - 1px);
+        width: 2px;
+        background: linear-gradient(var(--accent-light), var(--border-light) 40%, var(--border-light) 80%, transparent);
+    }
+
+    #news-container > .news-item {
+        position: relative;
+        display: block;
+        padding: 0.9rem 0.95rem 1rem;
+        border: 1px solid var(--border-light);
+        border-radius: 1rem;
+        background-color: var(--bg-light-secondary);
+    }
+
+    #news-container > .news-item + .news-item {
+        margin-top: 0.8rem;
+    }
+
+    /* the dot, on the rail beside the date; the latest one is filled */
+    .news-item::before {
+        content: '';
+        position: absolute;
+        top: 1.1rem;
+        left: calc(-1.625rem - 1px);
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 2px solid var(--accent-light);
+        border-radius: 50%;
+        background-color: var(--bg-light-secondary);
+    }
+
+    .news-item:first-of-type::before {
+        background-color: var(--accent-light);
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
+    }
+
+    #news-container .news-date {
+        width: auto;
+        margin: 0 0 0.3rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        line-height: 1.4;
+        color: var(--accent-light);
+    }
+
+    #news-container > .news-item > :last-child {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .news-item .news-new-tag {
+        position: absolute;
+        top: 0.85rem;
+        right: 0.95rem;
+        margin: 0;
+    }
+
+    /* on a line of its own, tall enough for a thumb */
+    .news-item .news-action {
+        display: flex;
+        align-items: center;
+        width: fit-content;
+        min-height: 2.1rem;
+        margin: 0.65rem 0 0;
+        padding-inline: 0.95rem;
+    }
+
+    .dark #news-container::before {
+        background: linear-gradient(var(--accent-dark), var(--border-dark) 40%, var(--border-dark) 80%, transparent);
+    }
+
+    .dark #news-container > .news-item {
+        border-color: var(--border-dark);
+        background-color: var(--bg-dark-secondary);
+    }
+
+    .dark .news-item::before {
+        border-color: var(--accent-dark);
+        background-color: var(--bg-dark-secondary);
+    }
+
+    .dark .news-item:first-of-type::before {
+        background-color: var(--accent-dark);
+        box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.2);
+    }
+
+    .dark #news-container .news-date {
+        color: var(--accent-dark);
+    }
+}
+
 @keyframes news-new-shimmer {
     0%, 100% { transform: translateX(0); }
     50% { transform: translateX(-50%); }
@@ -6045,7 +6149,8 @@ mark.search-hit {
 }
 
 /* The footer is always dark, so it uses the dark-theme highlight in both themes */
-footer mark.search-hit {
+footer mark.search-hit,
+.photo-item mark.search-hit {
     background: rgba(129, 140, 248, 0.35);
 }
 
@@ -6388,7 +6493,7 @@ footer .search-target {
 /* =====================================================================
    Photography page (photography.html, behaviour in js/photography.js)
    A full-screen photo banner under a clear header, an introduction with a fanned stack of prints, a featured frame, place filter chips, a masonry gallery
-   (CSS columns) with a caption under every photo, and a full-screen <dialog> viewer.
+   (CSS columns) with each photo's title and place on the photo, and a full-screen <dialog> viewer.
    ===================================================================== */
 /* Photos can't be dragged out (e.g. into a new tab), selected, or saved from the iOS long-press
    menu; js/photography.js also blocks the right-click menu and drag on them */
@@ -6546,6 +6651,39 @@ body[data-page="photography"] img {
     line-height: 0.98;
     letter-spacing: -0.035em;
     text-wrap: balance;
+}
+
+/* with a mouse, light in the sun's colour opens up under the pointer and follows it across the name
+   (--light-x and --light-y come from js/photography.js) */
+@property --light {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .photo-hero h1 {
+        --light: 0;
+        margin-bottom: calc(1.25rem - 0.14em);
+        padding-bottom: 0.14em;   /* the letters are cut out of the box's background: room for the y's tail */
+        background-color: #ffffff;
+        background-image: radial-gradient(circle at var(--light-x, 50%) var(--light-y, 50%), #ffb8b2, #ffd7d2 calc(var(--light) * 1.25em), #ffffff calc(var(--light) * 2.8em));
+        -webkit-background-clip: text;
+        background-clip: text;
+        transition: --light 0.7s cubic-bezier(0.16, 1, 0.3, 1), color 0s 0.7s;   /* plain white again once the light has closed */
+    }
+
+    .photo-hero h1:hover {
+        --light: 1;
+        color: transparent;
+        transition-delay: 0s;
+    }
+}
+
+/* selected text takes the sun's colour from the photo (0.99: Chrome thins out a fully solid one) */
+.photo-hero ::selection {
+    background-color: rgba(246, 154, 159, 0.99);
+    color: #17151d;
 }
 
 .photo-lead {
@@ -7113,7 +7251,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 }
 
 /* Clickable photo (All Photos grid): the frame itself stays still on hover (no lift, no shadow
-   change); only the photo inside zooms gently. Opens the viewer */
+   change); only the photo inside zooms gently, and its title shows. Opens the viewer */
 .photo-frame {
     position: relative;
     display: block;
@@ -7123,7 +7261,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     border-radius: var(--photo-radius);
     overflow: hidden;
     background: none;
-    cursor: zoom-in;
+    cursor: pointer;
     box-shadow: var(--photo-shadow);
 }
 
@@ -7134,45 +7272,9 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     transition: transform 0.8s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.5s ease;
 }
 
-.photo-frame::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.45), transparent 45%);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-}
-
-.photo-zoom {
-    position: absolute;
-    right: 0.85rem;
-    bottom: 0.85rem;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.92);
-    color: #1e293b;
-    font-size: 0.85rem;
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
 .photo-frame:hover img,
 .photo-frame:focus-visible img {
     transform: scale(1.05);
-}
-
-.photo-frame:hover::after,
-.photo-frame:focus-visible::after,
-.photo-frame:hover .photo-zoom,
-.photo-frame:focus-visible .photo-zoom {
-    opacity: 1;
-    transform: none;
 }
 
 .photo-frame:focus-visible {
@@ -7182,14 +7284,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 .dark .photo-frame:focus-visible {
     outline-color: var(--accent-dark);
-}
-
-.photo-place i {
-    color: var(--accent-light);
-}
-
-.dark .photo-place i {
-    color: var(--accent-dark);
 }
 
 /* Source badge: a small logo chip in the photo's top-left corner saying where it is published
@@ -7306,7 +7400,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 }
 
 .photo-slide.is-current .photo-slide-btn {
-    cursor: zoom-in;
     box-shadow: var(--photo-shadow-hover);
 }
 
@@ -7818,7 +7911,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     overflow: hidden;
     background-color: #0f172a;
     box-shadow: 0 40px 80px -36px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.06);
-    cursor: zoom-in;
+    cursor: pointer;
     isolation: isolate;
 }
 
@@ -8089,7 +8182,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     html.layout-sidebar .photo-all-header .photo-chip {
         padding: 0.45rem 0.95rem;
         font-size: 0.9rem;
-        transition: background-color 0.25s ease,
+        transition: background-color 0s var(--filled),
                     border-color 0.25s ease,
                     color 0.25s ease,
                     padding 0.32s cubic-bezier(0.16, 1, 0.3, 1),
@@ -8143,6 +8236,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 }
 
 .photo-chip {
+    --filled: 0s;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -8159,7 +8253,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     font-size: 0.925rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0s var(--filled), border-color 0.25s ease, color 0.25s ease;
 }
 
 /* The chosen chip's accent fill stays inside the chip. On a change the old chip drains out through
@@ -8219,15 +8313,20 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     text-align: center;
 }
 
+/* once the fill has passed over, the chip itself takes the colour too: its own background would
+   otherwise show as a thin line between the fill and the border */
 .photo-chip.is-active,
 .photo-chip.is-active:hover {
+    --filled: 0.45s;
     border-color: var(--accent-light);
+    background-color: var(--accent-light);
     color: #ffffff;
 }
 
 .dark .photo-chip.is-active,
 .dark .photo-chip.is-active:hover {
     border-color: var(--accent-dark);
+    background-color: var(--accent-dark);
     color: #0f172a;
 }
 
@@ -8240,10 +8339,11 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     outline-offset: 2px;
 }
 
-/* Masonry gallery: 1 / 2 / 3 columns */
+/* Masonry gallery: 1 / 2 / 3 columns, with the same gap both ways */
 .photo-grid {
+    --gap: 1rem;
     columns: 1;
-    column-gap: 1.75rem;
+    column-gap: var(--gap);
 }
 
 @media (min-width: 640px) {
@@ -8254,14 +8354,16 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 @media (min-width: 1024px) {
     .photo-grid {
+        --gap: 1.25rem;
         columns: 3;
     }
 }
 
 .photo-item {
+    position: relative;
     display: block;
     break-inside: avoid;
-    margin: 0 0 2rem;
+    margin: 0 0 var(--gap);
 }
 
 /* Editorial scroll reveal: subtle print-rise + curtain wipe + gentle settle zoom */
@@ -8285,13 +8387,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
 }
 
-.photo-reveal-ready .photo-item figcaption {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--reveal-delay, 0ms) + 80ms),
-                transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--reveal-delay, 0ms) + 80ms);
-}
-
 .photo-reveal-ready .photo-item.is-revealed {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -8304,11 +8399,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 .photo-reveal-ready .photo-item.is-revealed .photo-frame:hover img,
 .photo-reveal-ready .photo-item.is-revealed .photo-frame:focus-visible img {
     transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0ms;
-}
-
-.photo-reveal-ready .photo-item.is-revealed figcaption {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
 }
 
 .photo-item[hidden] {
@@ -8332,48 +8422,72 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     }
 }
 
+/* The title and place lie on the photo's lower edge, as in "Selected Frames". With a mouse they show
+   on the photo under it; touch screens have no hover, so there they are always on. */
 .photo-item figcaption {
+    position: absolute;
+    inset: auto 0 0;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
-    padding: 0.9rem 0.25rem 0;
+    gap: 0.2rem;
+    padding: 3rem 1.1rem 1rem;
+    border-radius: 0 0 var(--photo-radius) var(--photo-radius);
+    background: linear-gradient(to top, rgba(2, 6, 23, 0.82), rgba(2, 6, 23, 0.6) 65%, transparent);
+    pointer-events: none;   /* a click goes to the photo */
+}
+
+@media (hover: hover) {
+    .photo-item figcaption {
+        opacity: 0;
+        transition: opacity 0.35s ease;
+    }
+
+    .photo-item figcaption > * {
+        transform: translateY(8px);
+        transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .photo-item:is(:hover, :has(:focus-visible), :has(.search-hit)) figcaption {
+        opacity: 1;
+    }
+
+    .photo-item:is(:hover, :has(:focus-visible), :has(.search-hit)) figcaption > * {
+        transform: none;
+    }
 }
 
 .photo-title {
     font-family: var(--photo-serif);
     font-style: italic;
     font-size: 1.15rem;
-    line-height: 1.35;
-    color: var(--text-light-primary);
+    line-height: 1.3;
+    color: #f8fafc;
 }
 
-.dark .photo-title {
-    color: var(--text-dark-primary);
-}
-
+/* the sentence is for the viewer, which takes it from here; in the gallery it only shows where the
+   site search found its words */
 .photo-text {
-    font-size: 0.95rem;
-    line-height: 1.6;
-    color: var(--text-light-secondary);
+    display: none;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #e2e8f0;
 }
 
-.dark .photo-text {
-    color: var(--text-dark-secondary);
+.photo-text:has(.search-hit) {
+    display: block;
 }
 
 .photo-place {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    margin-top: 0.15rem;
     font-size: 0.8rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--text-light-secondary);
+    color: #cbd5e1;
 }
 
-.dark .photo-place {
-    color: var(--text-dark-secondary);
+.photo-place i {
+    color: #a5b4fc;
 }
 
 /* Closing call-out with the profile links: a solid card with a soft accent glow from the top */
@@ -9482,7 +9596,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 @media (prefers-reduced-motion: reduce) {
     .photo-print,
     .photo-frame img,
-    .photo-zoom,
+    .photo-item figcaption > *,
     .photo-lb-img {
         transition: none;
     }
