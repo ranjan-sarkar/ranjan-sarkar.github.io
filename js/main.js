@@ -640,6 +640,24 @@ const markMatches = (text, pattern, className = '') => {
         circle.oncancel = () => cancelAnimationFrame(raf);
     };
 
+    const themeOrigin = document.createElement('span');
+    themeOrigin.className = 'theme-origin';
+    themeToggle.appendChild(themeOrigin);
+
+    // Centre of the button and size of the screen, as the running transition sees them. On phones its
+    // area also covers the address bar, so the button's place on the page would be too high up.
+    const revealArea = () => {
+        const root = document.documentElement;
+        const { transform } = getComputedStyle(root, '::view-transition-group(theme-origin)');
+        if (transform.startsWith('matrix')) {
+            const { e: x, f: y } = new DOMMatrix(transform);
+            const area = getComputedStyle(root, '::view-transition-group(root)');
+            return { x, y, width: parseFloat(area.width), height: parseFloat(area.height) };
+        }
+        const box = themeToggle.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: window.innerWidth, height: window.innerHeight };
+    };
+
     let themeReveal = null;
     themeToggle.addEventListener('click', () => {
         const root = document.documentElement;
@@ -650,19 +668,17 @@ const markMatches = (text, pattern, className = '') => {
             return;
         }
         const fadeOnly = circleTooSlow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const box = themeToggle.getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
         root.classList.add('theme-reveal');
         const reveal = document.startViewTransition(switchTheme);
         themeReveal = reveal;
         reveal.ready.then(() => {
             const pseudoElement = '::view-transition-new(root)';
             if (fadeOnly) {
-                root.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out', fill: 'both', pseudoElement });
+                root.animate({ opacity: [0, 1], clipPath: ['none', 'none'] }, { duration: 180, easing: 'ease-out', fill: 'both', pseudoElement });
                 return;
             }
+            const { x, y, width, height } = revealArea();
+            const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
             watchCircle(root.animate(
                 { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
                 { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both', pseudoElement },

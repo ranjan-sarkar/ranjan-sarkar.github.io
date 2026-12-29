@@ -1330,6 +1330,7 @@ header::before {
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     background-color: rgba(255, 255, 255, 0.82);
     border-bottom: 1px solid var(--border-light);
+    transition: background-color 0.3s ease;   /* the glass fades back in after a theme switch */
 }
 
 .dark header::before {
@@ -4974,6 +4975,44 @@ html.theme-reveal::view-transition-new(root) {
     mix-blend-mode: normal;
 }
 
+/* hidden until main.js starts the circle: a phone can paint a frame before that, which would flash
+   the new theme */
+html.theme-reveal::view-transition-new(root) {
+    clip-path: circle(0);
+}
+
+/* an empty mark at the centre of the theme button: named for the transition, it tells main.js where
+   the button is in the transition's own coordinates (on phones those start under the address bar) */
+.theme-origin {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+html.theme-reveal .theme-origin {
+    view-transition-name: theme-origin;
+}
+
+html.theme-reveal::view-transition-group(theme-origin) {
+    animation: none;   /* at the button's new place from the first frame */
+}
+
+/* Safari and Firefox drop backdrop blur while a View Transition runs, so page text would show sharply
+   through the header and blur again at the end. On phones and tablets the header is solid meanwhile. */
+@media (hover: none), (max-width: 767.98px) {
+    html.theme-reveal header::before {
+        background-color: var(--bg-light-secondary);
+        transition: none;
+    }
+
+    html.dark.theme-reveal header::before {
+        background-color: var(--bg-dark-primary);
+    }
+}
+
 #theme-toggle.is-spinning svg {
     animation: theme-icon-in 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
@@ -7021,7 +7060,8 @@ body[data-page="photography"] img {
 
 /* =====================================================================
    Photo story ("Frame by Frame", photography.html): a pinned, scroll-driven sequence.
-   The section is tall (one short screen of scrolling per photo); its .story-sticky part stays pinned
+   The section is tall (one short screen of scrolling per photo, though one scroll gesture always moves
+   it by one whole photo, see "One gesture, one photo" in js/photography.js); its .story-sticky part stays pinned
    under the header while that height scrolls past, and js/photography.js turns the scroll position
    into the story:
    - each photo has --r (0 to 1): it wipes up over the one before (clip-path) while easing from a
