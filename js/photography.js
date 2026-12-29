@@ -29,12 +29,112 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('photo-filter-status');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // --- Photo wall ---
+    // The gallery's columns become a wall of mixed sizes: photos fill the shortest column in turn, and a wide
+    // photo takes two columns where those two are nearly level. The shorter column's photos then grow a
+    // little (cropped by a tenth at most), so the edges line up. --cols and the gap come from style.css, which
+    // also deals the photos into their places as the page scrolls ("Photo wall"): --from-x is the way from a
+    // photo's place to the middle of the wall, --tilt and --turn how it lies on the stack there.
+    const MAX_GROWTH = 1.12;
+    let places = new Map();   // each photo shown and its place on the wall: { x, y, w, h }
+    const layoutWall = () => {
+        const style = getComputedStyle(grid);
+        const gap = parseFloat(style.columnGap);
+        const shown = items.filter((item) => !item.hidden);
+        const most = Number(style.getPropertyValue('--cols'));
+        // a filter with only a photo or two: side by side, or one under the other on phones
+        const cols = shown.length > most ? most : grid.clientWidth < 640 ? 1 : shown.length;
+        const colWidth = (grid.clientWidth + gap) / cols - gap;
+        const ends = Array(cols).fill(0);
+        const runs = ends.map(() => []);   // the photos in each column below its last wide one
+        const growth = (k, bottom) => (bottom === ends[k] ? 1
+            : 1 + (bottom - ends[k]) / runs[k].reduce((sum, place) => sum + place.h, 0));
+        const growTo = (k, bottom) => {
+            const by = growth(k, bottom);
+            let y = runs[k][0]?.y;
+            runs[k].forEach((place) => {
+                place.h *= by;
+                place.y = y;
+                y += place.h + gap;
+            });
+            ends[k] = bottom;
+        };
+        let sinceWide = cols;
+        places = new Map();
+        shown.forEach((item) => {
+            const img = item.querySelector('img');
+            const ratio = img.getAttribute('width') / img.getAttribute('height');
+            let k = ends.indexOf(Math.min(...ends));
+            let span = 1;
+            if (ratio > 1.3 && sinceWide >= cols && shown.length > most) {
+                const pair = [k, k - 1].find((left) => left >= 0 && left + 1 < cols
+                    && [left, left + 1].every((c) => growth(c, Math.max(ends[left], ends[left + 1])) <= MAX_GROWTH));
+                if (pair !== undefined) {
+                    k = pair;
+                    span = 2;
+                    const bottom = Math.max(ends[k], ends[k + 1]);
+                    growTo(k, bottom);
+                    growTo(k + 1, bottom);
+                }
+            }
+            const w = colWidth * span + gap * (span - 1);
+            const place = { x: k * (colWidth + gap), y: ends[k], w, h: w / ratio };
+            for (let c = k; c < k + span; c++) {
+                ends[c] += place.h + gap;
+                runs[c] = span === 1 ? [...runs[c], place] : [];
+            }
+            sinceWide = span === 1 ? sinceWide + 1 : 0;
+            places.set(item, place);
+        });
+        const bottom = Math.max(...ends);
+        ends.forEach((_, k) => { if (growth(k, bottom) <= MAX_GROWTH) growTo(k, bottom); });
+
+        grid.classList.add('is-wall');
+        grid.style.height = `${bottom - gap}px`;
+        [...places].forEach(([item, { x, y, w, h }], n) => {
+            const side = n % 2 ? 1 : -1;
+            const toMiddle = grid.clientWidth / 2 - (x + w / 2);
+            const fromX = Math.abs(toMiddle) > 1 ? toMiddle : side * colWidth * 0.4;   // those in the middle sway in too
+            item.classList.toggle('is-wide', w > grid.clientWidth / 2);
+            item.style.cssText = `--i: ${n}; left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; `
+                + `--from-x: ${fromX}px; --tilt: ${side * (7 + (n * 5) % 11)}deg; --turn: ${Math.sign(fromX) * 42}deg`;
+            item.querySelector('img').sizes = `${Math.ceil(w)}px`;
+        });
+    };
+    let wallWidth = 0;
+    new ResizeObserver(() => {   // the window or the layout button changed the width (not the wall its own height)
+        if (grid.clientWidth === wallWidth) return;
+        wallWidth = grid.clientWidth;
+        layoutWall();
+    }).observe(grid);
+    layoutWall();
+
+    // A new filter: photos that stay glide from their old places to the new ones, the others fade in
+    const shuffleWall = () => {
+        const before = places;
+        layoutWall();
+        if (reduceMotion.matches) return;
+        const far = window.innerHeight;
+        [...places].forEach(([item, to], n) => {
+            const from = before.get(item);
+            const start = from ? {
+                translate: `${from.x + from.w / 2 - to.x - to.w / 2}px `
+                    + `${Math.max(-far, Math.min(far, from.y + from.h / 2 - to.y - to.h / 2))}px`,
+                scale: from.w / to.w,
+            } : { opacity: 0, scale: 0.8 };
+            item.animate([start, {}], {
+                duration: 750, delay: Math.min(n, 8) * 30, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards',
+            });
+        });
+    };
+
     // --- Gallery scroll reveal ---
-    // Photos rise smoothly with a subtle curtain wipe as they enter the viewport.
+    // Only for browsers without scroll-driven animations, which can't deal the photos in (see above):
+    // photos rise smoothly with a subtle curtain wipe as they enter the viewport.
     // Reduced-motion users (and browsers without IntersectionObserver) see every photo straight away.
     let photoRevealObserver = null;
     const initPhotoReveal = () => {
-        if (reduceMotion.matches || !('IntersectionObserver' in window)) {
+        if (reduceMotion.matches || CSS.supports('animation-timeline: view()') || !('IntersectionObserver' in window)) {
             items.forEach((item) => item.classList.add('is-revealed'));
             return;
         }
@@ -91,17 +191,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const show = filter === 'all' || item.dataset.group === filter;
             item.hidden = !show;
             if (show) {
-                item.style.setProperty('--i', String(shown++));
+                shown++;
                 if (photoRevealObserver) {
                     item.classList.add('is-revealed');
                     photoRevealObserver.unobserve(item);
                 }
-                // replay the fade-in for the photos that stay
-                item.classList.remove('is-entering');
-                void item.offsetWidth;
-                item.classList.add('is-entering');
             }
         });
+        shuffleWall();
         if (status) status.textContent = `Showing ${shown} photo${shown === 1 ? '' : 's'}`;
         if (shouldScrollToResults) {
             requestAnimationFrame(() => {

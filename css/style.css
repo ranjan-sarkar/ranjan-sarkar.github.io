@@ -6492,8 +6492,8 @@ footer .search-target {
 
 /* =====================================================================
    Photography page (photography.html, behaviour in js/photography.js)
-   A full-screen photo banner under a clear header, an introduction with a fanned stack of prints, a featured frame, place filter chips, a masonry gallery
-   (CSS columns) with each photo's title and place on the photo, and a full-screen <dialog> viewer.
+   A full-screen photo banner under a clear header, an introduction with a fanned stack of prints, a featured frame, place filter chips, a wall of
+   photos in mixed sizes, dealt out by scrolling, with each photo's title and place on the photo, and a full-screen <dialog> viewer.
    ===================================================================== */
 /* Photos can't be dragged out (e.g. into a new tab), selected, or saved from the iOS long-press
    menu; js/photography.js also blocks the right-click menu and drag on them */
@@ -8339,23 +8339,25 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     outline-offset: 2px;
 }
 
-/* Masonry gallery: 1 / 2 / 3 columns, with the same gap both ways */
+/* Photo wall: 2 or 3 columns. js/photography.js turns them into a wall of mixed sizes (.is-wall), with
+   each photo's place set on it; without JavaScript they stay plain columns. */
 .photo-grid {
-    --gap: 1rem;
-    columns: 1;
+    --cols: 2;
+    --gap: 0.75rem;
+    columns: var(--cols);
     column-gap: var(--gap);
 }
 
 @media (min-width: 640px) {
     .photo-grid {
-        columns: 2;
+        --gap: 1rem;
     }
 }
 
 @media (min-width: 1024px) {
     .photo-grid {
+        --cols: 3;
         --gap: 1.25rem;
-        columns: 3;
     }
 }
 
@@ -8364,6 +8366,77 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     display: block;
     break-inside: avoid;
     margin: 0 0 var(--gap);
+}
+
+.photo-grid.is-wall {
+    position: relative;
+    isolation: isolate;
+    columns: auto;
+}
+
+.is-wall .photo-item {
+    position: absolute;
+    z-index: calc(100 - var(--i));   /* a photo coming in passes behind those already in place */
+    margin: 0;
+}
+
+.is-wall .photo-frame {
+    height: 100%;
+}
+
+.is-wall .photo-frame img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Scrolling deals the photos out: each comes up from a stack at the bottom middle of the screen, turns
+   as it flies to its place on the wall and lies still there by the middle of the screen. At
+   the top it leans back towards the middle as it leaves. Scrolling up plays it backwards. Scroll-driven
+   CSS animation, as on the profile photo; browsers without support get the scroll reveal below. */
+@keyframes photo-deal {
+    from {
+        transform: perspective(1200px) translate3d(calc(var(--from-x) * var(--throw)), 12%, 0) rotateZ(var(--tilt)) rotateY(var(--turn)) scale(0.45);
+        animation-timing-function: cubic-bezier(0.35, 0.15, 0.35, 1);
+    }
+
+    to {
+        transform: perspective(1200px) translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale(1);
+    }
+}
+
+@keyframes photo-leave {
+    from {
+        transform: perspective(1200px) translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale(1);
+    }
+
+    to {
+        transform: perspective(1200px) translate3d(calc(var(--from-x) * 0.3), 0, 0) rotateZ(calc(var(--tilt) * -0.5)) rotateY(calc(var(--turn) * 0.5)) scale(0.8);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .is-wall .photo-item {
+            --throw: 1;
+            animation: photo-deal linear backwards, photo-leave linear forwards;
+            animation-timeline: view();
+            animation-range: cover 0% cover 48%, exit 0% exit 100%;
+        }
+
+        /* reached by keyboard, search or link: in place at once, so the page scrolls to the right spot */
+        .is-wall .photo-item:is(:has(:focus-visible), :has(.search-hit), :target) {
+            animation: none;
+        }
+    }
+}
+
+/* two columns lie close to the middle: photos start from the far side of it instead */
+@media (max-width: 1023px) {
+    .is-wall .photo-item {
+        --throw: 1.8;
+    }
 }
 
 /* Editorial scroll reveal: subtle print-rise + curtain wipe + gentle settle zoom */
@@ -8403,23 +8476,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 .photo-item[hidden] {
     display: none;
-}
-
-.photo-item.is-entering {
-    animation: photo-enter 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(min(var(--i, 0), 6) * 45ms);
-}
-
-@keyframes photo-enter {
-    from {
-        opacity: 0;
-        transform: translate3d(0, 16px, 0) scale(0.985);
-    }
-
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-    }
 }
 
 /* The title and place lie on the photo's lower edge, as in "Selected Frames". With a mouse they show
@@ -8488,6 +8544,21 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 .photo-place i {
     color: #a5b4fc;
+}
+
+/* phones: a photo in one of the two columns has room for its title only; the viewer shows the place */
+@media (max-width: 639px) {
+    .photo-item:not(.is-wide) figcaption {
+        padding: 2rem 0.75rem 0.7rem;
+    }
+
+    .photo-item:not(.is-wide) .photo-title {
+        font-size: 0.95rem;
+    }
+
+    .photo-item:not(.is-wide) .photo-place:not(:has(.search-hit)) {
+        display: none;
+    }
 }
 
 /* Closing call-out with the profile links: a solid card with a soft accent glow from the top */
@@ -9618,7 +9689,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
         transform: none;
     }
 
-    .photo-item.is-entering,
     .photo-lightbox[open] {
         animation: none;
     }
