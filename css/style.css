@@ -4797,6 +4797,17 @@ button.text-accent:focus-visible {
     color: var(--accent-dark);
 }
 
+/* Course grid: fades out and back in when the year filter changes the cards (js/main.js) */
+#course-grid {
+    will-change: opacity;
+    transition: opacity 0.16s ease-out;
+}
+
+#course-grid.is-changing {
+    opacity: 0;
+    transition: opacity 0.1s ease-in;
+}
+
 /* TA page: course cards (.ta-card) — title with the course code badge in the top-right corner,
    instructor below, and a footer strip with the semester and "View Details". The footer sits at
    the bottom, so cards of different heights line up in the grid. */
@@ -4804,12 +4815,14 @@ button.text-accent:focus-visible {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background-color: var(--glass-bg);
+    background-color: var(--bg-light-secondary);   /* solid, not glass: the year filter fades the cards, and blur under a fade stutters */
     border-color: var(--glass-border);
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
     box-shadow: var(--glass-highlight), var(--glass-shadow);
     transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.dark #course-grid .ta-card {
+    background-color: var(--bg-dark-secondary);
 }
 
 #course-grid .ta-card[hidden] {
@@ -4818,7 +4831,6 @@ button.text-accent:focus-visible {
 
 #course-grid .ta-card:hover {
     transform: translateY(-2px);
-    background-color: var(--glass-bg-hover);
     border-color: var(--glass-border-hover);
     box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
 }
@@ -5221,6 +5233,7 @@ mark.course-hit {
     margin: 0 auto;
     padding: 2.5rem 1.5rem;
     text-align: center;
+    animation: course-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .course-filter-empty[hidden] {
@@ -5364,6 +5377,7 @@ mark.course-hit {
 
 @media (prefers-reduced-motion: reduce) {
     .course-filter-clear,
+    .course-filter-empty,
     .course-match {
         animation: none;
     }
@@ -6748,7 +6762,6 @@ footer .search-target {
 .perf-lite .search-overlay,
 .perf-lite header .ta-dropdown-menu,
 .perf-lite .research-card,
-.perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
 .perf-lite .talk-card,
 .perf-lite .cp-item,
@@ -6760,7 +6773,6 @@ footer .search-target {
 
 .perf-lite header .ta-dropdown-menu,
 .perf-lite .research-card,
-.perf-lite #course-grid .ta-card,
 .perf-lite .ta-feature,
 .perf-lite .talk-card,
 .perf-lite .cp-item,
@@ -6771,7 +6783,6 @@ footer .search-target {
 
 .perf-lite.dark header .ta-dropdown-menu,
 .perf-lite.dark .research-card,
-.perf-lite.dark #course-grid .ta-card,
 .perf-lite.dark .ta-feature,
 .perf-lite.dark .talk-card,
 .perf-lite.dark .cp-item,
@@ -8872,8 +8883,149 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     }
 }
 
+/* Doodles: pen drawings between the photos (never on them). Each stroke has pathLength 1, so one dash of
+   that length, slid along, draws it; .visible (js/main.js) starts the pen once the drawing is on screen. In lite
+   mode and with reduced motion they are simply there. */
+.doodle {
+    display: block;
+    overflow: visible;
+    fill: none;
+    stroke: var(--accent-light);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.doodle .is-warm {
+    stroke: #f97316;
+}
+
+.dark .doodle {
+    stroke: var(--accent-dark);
+}
+
+.dark .doodle .is-warm {
+    stroke: #fdba74;
+}
+
+.doodle.scroll-animate {
+    opacity: 1;   /* the strokes appear, not the whole drawing */
+    transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.perf-lite) .doodle path {
+        stroke-dasharray: 1.01;
+        stroke-dashoffset: 1.01;
+        opacity: 0;   /* a round line end would show as a dot before its turn */
+    }
+
+    html:not(.perf-lite) .doodle.visible path {
+        animation: doodle-draw var(--for) calc(var(--at) + 0.3s) ease-in-out forwards;
+    }
+}
+
+@keyframes doodle-draw {
+    1% {
+        opacity: 1;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+}
+
+/* under the introduction: a camera, and an arrow to the prints */
+.doodle-camera {
+    width: min(100%, 24rem);
+    margin-top: 1.75rem;
+}
+
+/* drawn round or under a word, in step with its size */
+.doodle-word {
+    position: relative;
+    display: inline-block;
+}
+
+.doodle-underline {
+    position: absolute;
+    top: 96%;
+    left: 0;
+    width: 100%;
+}
+
+.doodle-loop {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 124%;
+    translate: -50% -50%;
+}
+
+.story-head .doodle-word {
+    margin-left: 0.12em;   /* the loop stays clear of the word before */
+}
+
+.photo-gallery-head .doodle-word {
+    margin-bottom: 0.35em;   /* and the line of the text under the heading */
+}
+
+/* the row of places above "All Photos" */
+.doodle-places {
+    width: 100%;
+    aspect-ratio: 1200 / 176;
+    margin-bottom: 2.5rem;
+}
+
+/* either side of the closing words */
+.doodle-plane,
+.doodle-print {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    stroke-width: 2.8;
+}
+
+.doodle-plane {
+    left: 6%;
+    width: 11.5rem;
+}
+
+.doodle-print {
+    right: 7%;
+    width: 8.5rem;
+}
+
+@media (max-width: 1023px) {
+    .doodle-plane,
+    .doodle-print {
+        display: none;
+    }
+}
+
+/* phones: the row keeps its height and shows its middle, from edge to edge */
+@media (max-width: 767px) {
+    .doodle-camera {
+        width: 15rem;
+        margin-top: 1rem;
+        stroke-width: 2.8;
+    }
+
+    .doodle-places {
+        width: calc(100% + 2rem);
+        height: 7.5rem;
+        aspect-ratio: auto;
+        margin: 0 -1rem 2rem;
+        overflow: hidden;
+        stroke-width: 2.6;
+    }
+}
+
 /* Closing call-out with the profile links: a solid card with a soft accent glow from the top */
 .photo-cta {
+    position: relative;
     margin-top: 2.5rem;
     padding: 2.75rem 1.5rem;
     border: 1px solid var(--photo-chip-border);

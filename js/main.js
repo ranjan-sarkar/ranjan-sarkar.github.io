@@ -1679,7 +1679,7 @@ const markMatches = (text, pattern, className = '') => {
     // Filters the course cards as you type. A card is matched on its semester and year, code, name,
     // short name (RL, AICPS...), instructor and, from courseData, its topics; every word typed must
     // match somewhere. The year chips narrow the list further. Matching words are highlighted,
-    // a card found only through a topic shows that topic, and the cards that change place fade in.
+    // a card found only through a topic shows that topic. The grid fades out, changes and fades back in.
     // Enter opens the card when only one is left; Esc clears. The search is kept in the address bar
     // (?course=...&year=...) so a filtered list can be shared.
     const courseFilterInput = document.getElementById('course-filter-input');
@@ -1739,45 +1739,62 @@ const markMatches = (text, pattern, className = '') => {
         const matchesText = (course, queryTerms) => queryTerms.every((t) => has(course.search, t)
             || has(course.alias, t) || course.topics.some((topic) => has(topic.search, t)));
 
+        // The whole grid fades out, the cards change while they can't be seen, and it fades back in ("Course
+        // grid" in style.css). So no jump in their places or heights shows, and every change looks the same.
+        // Clicks on the way out only change what comes back; one on the way in turns the fade round.
+        const FADE_OUT_MS = 120;   // a little longer than the fade itself
+        let updateCards = null;    // puts the latest result on the cards
+        let shownCourses = courses;
+        let swapTimer = null;
+
         const applyFilter = (animate = true) => {
             const query = courseFilterInput.value;
             const queryTerms = queryTermsOf(query);
             const pattern = queryTerms.length ? matchPattern(queryTerms) : null;
 
-            // where each card sits in the grid now, to tell which ones change place
-            const spot = ({ card }) => (card.hidden ? '' : `${card.offsetLeft},${card.offsetTop}`);
-            const before = courses.map(spot);
+            const before = shownCourses;
+            shownCourses = courses.filter((c) => matchesText(c, queryTerms) && inYear(c, activeYear));
+            const shown = shownCourses.length;
 
-            let shown = 0;
-            courses.forEach((course) => {
-                const visible = matchesText(course, queryTerms) && inYear(course, activeYear);
-                course.card.hidden = !visible;
-                // "View Details" opens the semester from the year the cards are filtered by
-                if (course.terms.length > 1) {
-                    const term = activeYear && course.terms.find((t) => t.endsWith(activeYear));
-                    course.card.querySelector('.ta-card-more').hash = term ? sessionHash(term) : '';
+            updateCards = () => {
+                courses.forEach((course) => {
+                    const visible = shownCourses.includes(course);
+                    course.card.hidden = !visible;
+                    // "View Details" opens the semester from the year the cards are filtered by
+                    if (course.terms.length > 1) {
+                        const term = activeYear && course.terms.find((t) => t.endsWith(activeYear));
+                        course.card.querySelector('.ta-card-more').hash = term ? sessionHash(term) : '';
+                    }
+                    // the text is only written again to add or remove highlights
+                    if (course.marked || (visible && pattern)) {
+                        course.fields.forEach(({ el, text }) => { el.innerHTML = markTerms(text, visible ? pattern : null); });
+                        course.marked = Boolean(visible && pattern);
+                    }
+                    // a word that is not on the card itself was found in a topic (or is the short name):
+                    // say so on the card, preferring a topic that has all of those words
+                    const offCard = visible ? queryTerms.filter((t) => !has(course.search, t)) : [];
+                    const topicTerms = offCard.filter((t) => !has(course.alias, t));
+                    const topic = topicTerms.length
+                        ? course.topics.find((tp) => topicTerms.every((t) => has(tp.search, t)))
+                            || course.topics.find((tp) => topicTerms.some((t) => has(tp.search, t)))
+                        : null;
+                    if (topic) {
+                        course.topicLine.innerHTML = `<i class="fa-solid fa-list-ul" aria-hidden="true"></i>`
+                            + `<span>Topic: ${markTerms(topic.text, pattern)}</span>`;
+                    } else if (offCard.length) {
+                        course.topicLine.innerHTML = `<i class="fa-solid fa-tag" aria-hidden="true"></i>`
+                            + `<span>Also known as ${markTerms(course.shortname, pattern)}</span>`;
+                    } else {
+                        course.topicLine.textContent = '';
+                    }
+                    course.topicLine.hidden = !topic && !offCard.length;
+                });
+                emptyState.hidden = shown > 0;
+                if (!shown) {
+                    const when = activeYear ? ` in ${activeYear}` : '';
+                    emptyTitle.textContent = queryTerms.length ? `No courses match “${query.trim()}”${when}` : `No courses${when}`;
                 }
-                course.fields.forEach(({ el, text }) => { el.innerHTML = markTerms(text, visible ? pattern : null); });
-                // a word that is not on the card itself was found in a topic (or is the short name):
-                // say so on the card, preferring a topic that has all of those words
-                const offCard = visible ? queryTerms.filter((t) => !has(course.search, t)) : [];
-                const topicTerms = offCard.filter((t) => !has(course.alias, t));
-                const topic = topicTerms.length
-                    ? course.topics.find((tp) => topicTerms.every((t) => has(tp.search, t)))
-                        || course.topics.find((tp) => topicTerms.some((t) => has(tp.search, t)))
-                    : null;
-                if (topic) {
-                    course.topicLine.innerHTML = `<i class="fa-solid fa-list-ul" aria-hidden="true"></i>`
-                        + `<span>Topic: ${markTerms(topic.text, pattern)}</span>`;
-                } else if (offCard.length) {
-                    course.topicLine.innerHTML = `<i class="fa-solid fa-tag" aria-hidden="true"></i>`
-                        + `<span>Also known as ${markTerms(course.shortname, pattern)}</span>`;
-                } else {
-                    course.topicLine.textContent = '';
-                }
-                course.topicLine.hidden = !topic && !offCard.length;
-                shown += visible;
-            });
+            };
 
             // chips: pressed state, and how many courses each would show with the words typed
             chips.forEach((chip) => {
@@ -1793,11 +1810,6 @@ const markMatches = (text, pattern, className = '') => {
             filterStatus.textContent = filtered
                 ? `Showing ${shown} of ${courses.length} courses${shown === 1 && queryTerms.length ? ' · press Enter to open' : ''}`
                 : `${courses.length} courses`;
-            emptyState.hidden = shown > 0;
-            if (!shown) {
-                const when = activeYear ? ` in ${activeYear}` : '';
-                emptyTitle.textContent = queryTerms.length ? `No courses match “${query.trim()}”${when}` : `No courses${when}`;
-            }
 
             // keep the search in the address bar
             const params = new URLSearchParams(location.search);
@@ -1806,18 +1818,19 @@ const markMatches = (text, pattern, className = '') => {
             const search = params.toString();
             history.replaceState(null, '', location.pathname + (search ? `?${search}` : '') + location.hash);
 
-            if (!animate || prefersReducedMotion) {
-                return;
-            }
-            // cards that are new or in a new place fade in where they are; the rest stay still
-            const fade = (el) => el.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
-            courses.forEach((course, i) => {
-                if (!course.card.hidden && spot(course) !== before[i]) {
-                    fade(course.card);
-                }
-            });
-            if (!shown) {
-                fade(emptyState);
+            const same = shown === before.length && shownCourses.every((c, i) => c === before[i]);
+            if (!animate || prefersReducedMotion || (same && !swapTimer)) {
+                updateCards();
+            } else if (!swapTimer) {
+                courseGrid.classList.add('is-changing');
+                swapTimer = setTimeout(() => {
+                    swapTimer = null;
+                    // the page's entrance (.reveal-child, one card after another) would play again on every
+                    // card that was hidden, on top of this fade
+                    courses.forEach(({ card }) => card.classList.remove('reveal-child'));
+                    updateCards();
+                    courseGrid.classList.remove('is-changing');
+                }, FADE_OUT_MS);
             }
         };
 
@@ -1828,10 +1841,9 @@ const markMatches = (text, pattern, className = '') => {
                 courseFilterInput.value = '';
                 applyFilter();
             } else if (event.key === 'Enter') {
-                const visible = courses.filter((c) => !c.card.hidden);
-                if (visible.length === 1) {
+                if (shownCourses.length === 1) {
                     event.preventDefault();
-                    visible[0].card.click();
+                    shownCourses[0].card.click();
                 }
             }
         });
