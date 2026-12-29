@@ -5006,11 +5006,25 @@ html.theme-reveal::view-transition-group(site-header) {
 
 /* Safari and Firefox drop backdrop blur while a View Transition runs, so page text would show sharply
    through the header and blur again at the end. On phones and tablets the header is solid meanwhile.
-   It is also a layer of its own there: as part of the page's picture, a sticky header can drop out of
-   it on a scrolled page (the picture's area includes the address bar, the page's does not). */
+   It is also a layer of its own there.
+   Chrome on phones pins sticky elements to the transition's area, which includes the address bar: on a
+   scrolled page they would slide up by its height, the header right under the bar, until the end. So
+   nothing is sticky meanwhile: the header is fixed, with its room in the page kept free, and the photo
+   story is held where it is (--held-top, main.js). */
 @media (hover: none), (max-width: 767.98px) {
     html.theme-reveal body > header {
+        position: fixed;
+        left: 0;
         view-transition-name: site-header;
+    }
+
+    html.theme-reveal body {
+        padding-top: calc(4rem + var(--header-extra));   /* the header's height */
+    }
+
+    html.theme-reveal .story-sticky {
+        position: relative;
+        top: var(--held-top, 0);
     }
 
     html.theme-reveal header::before {
@@ -9055,6 +9069,7 @@ body[data-page="photography"] img {
 
     html.layout-sidebar body {
         padding-left: var(--side-w);
+        padding-top: 0;   /* no header to keep room for in the theme switch */
     }
 
     html.layout-sidebar .side-panel {

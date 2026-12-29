@@ -717,6 +717,11 @@ const markMatches = (text, pattern, className = '') => {
     const revealTheme = () => {
         const root = document.documentElement;
         const fadeOnly = circleTooSlow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const story = document.querySelector('.story-sticky');
+        if (story) {
+            const held = story.getBoundingClientRect().top - story.parentElement.getBoundingClientRect().top;
+            story.style.setProperty('--held-top', `${held}px`);
+        }
         root.classList.add('theme-reveal');
         const reveal = document.startViewTransition(switchTheme);
         themeReveal = reveal;
