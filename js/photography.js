@@ -116,7 +116,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
     chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter)));
 
-    // --- Hero prints on phones ---
+    // --- Leaving the banner ---
+    // The banner is pinned while the page slides up over it. Meanwhile its photo drifts up more slowly,
+    // just so far that its sun reaches the header's lower edge together with the page. There the header,
+    // clear until then, turns to sunset glass and its own sun takes over, and sinks as the page goes on.
+    // The sidebar layout has no header: there its light passes along the top edge instead.
+    // This only sets numbers; what moves by them is in style.css ("Banner", "Sunset header", "Passing light").
+    const siteHeader = document.querySelector('body > header');
+    const sunset = document.querySelector('.header-sunset');
+    const sunPass = document.querySelector('.sun-pass');
+    const hero = document.querySelector('.photo-hero');
+    const heroPhoto = document.querySelector('.photo-hero-img');
+    if (siteHeader && sunset && sunPass && hero && heroPhoto) {
+        const [sunX, sunY] = heroPhoto.dataset.sun.split(' ').map(Number);
+        const clamp = (value) => Math.min(Math.max(value, 0), 1);
+        let screen = 0;
+        let meet = 1;   // the scroll position at which the page reaches the header (or the top edge)
+        let rise = 0;   // how far the sun has to go until then
+        const updateBanner = () => {
+            const leave = clamp(window.scrollY / meet);
+            hero.style.setProperty('--leave', leave);
+            hero.classList.toggle('is-text-gone', leave > 0.45);
+            siteHeader.classList.toggle('is-over-photo', window.scrollY < meet - 8);
+            const set = clamp((window.scrollY - meet) / (screen * 1.5));
+            sunset.style.setProperty('--set', set);
+            siteHeader.classList.toggle('is-sunlit', window.scrollY >= meet - 8 && set < 1);
+            // from a quarter of a screen before the banner is covered to a little over half a screen after
+            const pass = clamp((window.scrollY - meet + screen * 0.25) / (screen * 0.85));
+            sunPass.hidden = pass === 0 || pass === 1;
+            sunPass.style.setProperty('--pass', pass);
+            sunPass.style.setProperty('--sun-y', `${(1 - window.scrollY / meet) * rise}px`);   // right on the photo's sun, then on past the edge
+        };
+        const measureBanner = () => {
+            screen = document.documentElement.clientHeight;
+            const bar = Math.max(siteHeader.offsetHeight - (parseFloat(getComputedStyle(siteHeader).paddingTop) || 0), 0);
+            const top = Math.min(screen - hero.offsetHeight, 0);   // a banner taller than the window is pinned by its lower edge
+            meet = Math.max(hero.offsetHeight - bar, 1);
+            // the sun's place in the banner: the photo covers its box (object-fit), --pan is its sideways position
+            const { offsetWidth: width, offsetHeight: height } = heroPhoto;
+            const [fullWidth, fullHeight] = ['width', 'height'].map((side) => Number(heroPhoto.getAttribute(side)));
+            const scale = Math.max(width / fullWidth, height / fullHeight);
+            const pan = Number(getComputedStyle(heroPhoto).getPropertyValue('--pan'));
+            const x = (width - fullWidth * scale) * pan + fullWidth * scale * sunX;
+            const y = (height - fullHeight * scale) / 2 + fullHeight * scale * sunY;
+            hero.style.setProperty('--pin', `${top}px`);
+            hero.style.setProperty('--sun-x', `${x}px`);
+            hero.style.setProperty('--sun-y', `${y}px`);
+            rise = Math.max(heroPhoto.offsetTop + y + top - bar, 0);
+            hero.style.setProperty('--rise', `${rise}px`);
+            [sunset, sunPass].forEach((light) => light.style.setProperty('--sun-x', `${x}px`));
+            updateBanner();
+        };
+        window.addEventListener('scroll', updateBanner, { passive: true });
+        window.addEventListener('resize', measureBanner);
+        new ResizeObserver(measureBanner).observe(hero);   // the layout button changes its width, not the window's
+        measureBanner();
+        // tabbing back into the banner while the page covers it
+        hero.addEventListener('focusin', (event) => {
+            if (event.target.matches(':focus-visible') && window.scrollY > meet * 0.2) window.siteScrollTo(0);
+        });
+    }
+
+    // --- Prints on phones ---
     // Phones have no hover, so there the fanned prints spread apart as the page scrolls instead:
     // --spread goes from 0 (resting) to 1 (fully spread) while the stack moves up the screen.
     // The transforms that use it are in style.css (max-width: 767px).
@@ -980,6 +1041,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // the banner's photo title opens that photo in the viewer
+    document.querySelector('.photo-hero-credit')?.addEventListener('click', (event) => {
+        const figure = document.getElementById(event.currentTarget.dataset.open);
+        if (!figure) return;
+        if (figure.hidden) applyFilter('all');
+        open(figure.querySelector('.photo-frame'), event.currentTarget);
+    });
 
     // --- Carousel ---
     // A scroll-snapping strip: arrows and dots scroll it, swiping / trackpad scrolling work natively,

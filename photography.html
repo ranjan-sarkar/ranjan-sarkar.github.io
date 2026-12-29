@@ -121,8 +121,12 @@
         </svg>
     </div>
 
+    <!-- Sidebar layout: evening light at the top as the page covers the banner (the header does this otherwise) -->
+    <span class="sun-pass" aria-hidden="true" hidden></span>
+
     <!-- Header -->
-    <header class="sticky top-0 z-40 w-full transition-all duration-300">
+    <header class="is-over-photo sticky top-0 z-40 w-full transition-all duration-300">
+        <span class="header-sunset" aria-hidden="true"></span>
         <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 items-center justify-between">
                 <div class="flex items-center">
@@ -275,47 +279,64 @@
     </header>
 
     <main id="main-content" tabindex="-1">
-        <!-- Photography page: hero, a carousel of selected frames, then the full gallery with place filters
+        <!-- Photography page: photo banner, an introduction with three prints, a carousel of selected frames, then the full gallery with place filters
              and a full-screen viewer. Unsplash photos are hot-linked from images.unsplash.com, as Unsplash asks;
              500px photos are saved in Content/photography/ (500px image links expire). Each photo links back to
              its page and carries a small Unsplash / 500px badge. To add a photo, copy a <figure class="photo-item">
              and set its id, image, page link, data-source, width / height, data-group, title, sentence and place;
              to show it in the carousel too, copy a <li class="photo-slide"> and point data-open at the figure's id. Styles: "Photography page" in style.css; behaviour: js/photography.js -->
-        <section class="photo-hero scroll-animate">
-            <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="photo-hero-grid">
-                    <div class="photo-hero-text">
-                        <p class="photo-eyebrow"><i class="fa-solid fa-camera-retro" aria-hidden="true"></i>Beyond the research</p>
-                        <h1 class="type-display font-bold themed-text-primary">Through My <span class="themed-accent">Lens</span></h1>
-                        <p class="photo-lead themed-text-secondary">
-                            My work is about estimating what can't be seen directly. Photography is the opposite:
-                            noticing what is right in front of me. These are frames from campus walks in Kharagpur and
-                            Roorkee, and from trips to Delhi, Kolkata and beyond, on early mornings and slow evenings.
-                        </p>
-                        <div class="photo-profiles">
-                            <a href="https://unsplash.com/@ranjansarkar" target="_blank" rel="noopener" class="photo-profile-btn is-primary">
-                                <i class="fa-brands fa-unsplash" aria-hidden="true"></i>Unsplash</a>
-                            <a href="https://500px.com/p/ranjansarkar" target="_blank" rel="noopener" class="photo-profile-btn">
-                                <i class="fa-brands fa-500px" aria-hidden="true"></i>500px</a>
-                        </div>
-                    </div>
-                    <div class="photo-fan" aria-hidden="true">
-                        <span class="photo-print photo-print-1"><img src="https://images.unsplash.com/photo-1780829778172-1b60a803aa5a?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="641"
-                                alt="" decoding="async"></span>
-                        <span class="photo-print photo-print-2"><img src="https://images.unsplash.com/photo-1780829778121-b1614b44a091?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="670"
-                                alt="" decoding="async"></span>
-                        <span class="photo-print photo-print-3"><img src="https://images.unsplash.com/photo-1730196162142-1c8d0bf645d2?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="640"
-                                alt="" decoding="async"></span>
+        <!-- Banner: one photo behind the whole first screen, header included. To change it, swap the image, its
+             alt text, the credit button (data-open is the photo's id in the gallery below) and data-sun (where the
+             sun is in the photo, 0 to 1 from the left and from the top: it rises into the header on scroll) -->
+        <div class="photo-stage">
+        <section class="photo-hero" aria-labelledby="photo-hero-title">
+            <!-- as wide as the window, or as the photo gets when the window's height decides -->
+            <img class="photo-hero-img" data-sun="0.6706 0.4673" src="https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=2000&amp;q=75&amp;auto=format&amp;fit=max" srcset="https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=1200&amp;q=75&amp;auto=format&amp;fit=max 1200w, https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=1600&amp;q=75&amp;auto=format&amp;fit=max 1600w, https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=2000&amp;q=75&amp;auto=format&amp;fit=max 2000w, https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=2400&amp;q=75&amp;auto=format&amp;fit=max 2400w, https://images.unsplash.com/photo-1730196162148-99a0d94d6df7?w=3200&amp;q=75&amp;auto=format&amp;fit=max 3200w"
+                sizes="(max-width: 767px) 80vh, max(100vw, 147vh)" width="4000" height="2724" fetchpriority="high" decoding="async"
+                alt="A hazy sun sinking over the skyline, seen from high above the city.">
+            <div class="photo-hero-body container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="photo-hero-text">
+                    <h1 id="photo-hero-title" class="font-bold">Through My Lens</h1>
+                    <p class="photo-lead">
+                        My work is about estimating what can't be seen directly. Photography is the opposite:
+                        noticing what is right in front of me.
+                    </p>
+                    <div class="photo-profiles">
+                        <a href="https://unsplash.com/@ranjansarkar" target="_blank" rel="noopener" class="photo-profile-btn is-primary">
+                            <i class="fa-brands fa-unsplash" aria-hidden="true"></i>Unsplash</a>
+                        <a href="https://500px.com/p/ranjansarkar" target="_blank" rel="noopener" class="photo-profile-btn">
+                            <i class="fa-brands fa-500px" aria-hidden="true"></i>500px</a>
                     </div>
                 </div>
+                <button type="button" class="photo-hero-credit" data-open="photo-gurugram" aria-label="View larger: City at Dusk, Gurugram, Haryana">
+                    <span class="photo-hero-credit-title">City at Dusk</span>
+                    <span>Gurugram, Haryana</span>
+                </button>
             </div>
         </section>
+        </div>
 
-        <!-- Photos: the carousel of selected frames, then the full gallery, in one section -->
+        <!-- Photos: a short introduction with three prints, the carousel of selected frames, then the full gallery, in one section -->
         <!-- the fade-in sits on the blocks inside, not the whole section: on a phone the section is so tall
              that 10% of it (the fade-in trigger) never fits on screen -->
         <section class="photo-section" aria-labelledby="gallery-title">
             <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="photo-intro scroll-animate">
+                    <div class="photo-intro-text">
+                        <h2 class="type-section font-bold themed-text-primary">Beyond the research</h2>
+                        <p class="themed-text-secondary">These are frames from campus walks in Kharagpur and Roorkee, and from
+                            trips to Delhi, Kolkata and beyond, on early mornings and slow evenings.</p>
+                    </div>
+                    <div class="photo-fan" aria-hidden="true">
+                        <span class="photo-print photo-print-1"><img src="https://images.unsplash.com/photo-1780829778172-1b60a803aa5a?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="641"
+                                alt="" loading="lazy" decoding="async"></span>
+                        <span class="photo-print photo-print-2"><img src="https://images.unsplash.com/photo-1780829778121-b1614b44a091?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="670"
+                                alt="" loading="lazy" decoding="async"></span>
+                        <span class="photo-print photo-print-3"><img src="https://images.unsplash.com/photo-1730196162142-1c8d0bf645d2?w=600&amp;q=75&amp;auto=format&amp;fit=max" width="480" height="640"
+                                alt="" loading="lazy" decoding="async"></span>
+                    </div>
+                </div>
+
                 <div class="scroll-animate">
                 <div class="photo-gallery-head">
                     <h2 id="gallery-title" class="type-section font-bold themed-text-primary themed-accent">Selected Frames</h2>

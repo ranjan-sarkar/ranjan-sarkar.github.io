@@ -717,11 +717,10 @@ const markMatches = (text, pattern, className = '') => {
     const revealTheme = () => {
         const root = document.documentElement;
         const fadeOnly = circleTooSlow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const story = document.querySelector('.story-sticky');
-        if (story) {
-            const held = story.getBoundingClientRect().top - story.parentElement.getBoundingClientRect().top;
-            story.style.setProperty('--held-top', `${held}px`);
-        }
+        document.querySelectorAll('.story-sticky, .photo-hero').forEach((pinned) => {
+            const held = pinned.getBoundingClientRect().top - pinned.parentElement.getBoundingClientRect().top;
+            pinned.style.setProperty('--held-top', `${held}px`);
+        });
         root.classList.add('theme-reveal');
         const reveal = document.startViewTransition(switchTheme);
         themeReveal = reveal;
@@ -1142,10 +1141,7 @@ const markMatches = (text, pattern, className = '') => {
             `${skeletonHead}<div class="skeleton-row">${bars('2.4rem', '3.5rem', '7.5rem', '7.5rem', '7.5rem')}</div>` +
             `<div class="grid grid-cols-1 md:grid-cols-2 gap-8">${bars('10.5rem', '100%', '100%', '100%', '100%')}</div>`),
         background: skeletonPage(`${skeletonHead}<div class="bg-columns grid grid-cols-1 gap-16">${timelineSkeleton.repeat(2)}</div>`),
-        photography:
-            '<div class="photo-hero"><div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div class="photo-hero-grid">' +
-            `<div class="skeleton-stack">${bars('1.8rem', '11rem')}${bars('3.5rem', '26rem')}${bars('1rem', '32rem', '30rem', '32rem', '20rem')}${bars('2.75rem', '15rem')}</div>` +
-            `${bars('17rem', '100%')}</div></div></div>`,
+        photography: '<div class="photo-stage"><div class="photo-hero"></div></div>',
         rl: courseSkeleton,
         robot: courseSkeleton,
         aicps: courseSkeleton,
