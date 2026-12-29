@@ -273,19 +273,70 @@
     <main id="main-content" tabindex="-1">
         <!-- Course page: AI for CPS. Styles: .cp-* in css/style.css.
              To add a tutorial or assignment, copy one <article class="cp-item"> and change its number,
-             title, date, people and link; also update the count in its section heading. -->
+             title, date, people and link; also update the count in its section heading.
+             Each semester has a tab and a panel of its own, newest first (js/main.js, "Semester tabs"). To add
+             one, copy a tab and its <div class="cp-layout"> and change the semester in their ids; then add the
+             semester to the card in ta.html and to courseData in js/main.js. -->
         <div id="course-aicps" class="scroll-animate course-page themed-bg-secondary cp-page">
             <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="cp-hero">
+                <div class="cp-hero has-sessions">
                     <span class="cp-code">AI61006</span>
                     <h1 class="cp-title themed-text-primary">Artificial Intelligence for Cyber Physical Systems</h1>
-                    <p class="cp-subtitle themed-text-secondary">Spring 2026 • IIT Kharagpur</p>
+                    <p class="cp-subtitle themed-text-secondary">IIT Kharagpur</p>
+                    <div class="session-tabs" role="tablist" aria-label="Semester">
+                        <button type="button" role="tab" id="tab-spring-2027" aria-controls="session-spring-2027" aria-selected="true">Spring 2027</button>
+                        <button type="button" role="tab" id="tab-spring-2026" aria-controls="session-spring-2026" aria-selected="false" tabindex="-1">Spring 2026</button>
+                    </div>
                 </div>
 
-                <div class="cp-layout">
+                <div class="cp-layout" id="session-spring-2027" role="tabpanel" aria-labelledby="tab-spring-2027">
                     <div class="cp-main">
-                        <section class="cp-section" aria-labelledby="cp-list-0">
-                            <h2 id="cp-list-0" class="cp-heading themed-text-primary"><span class="cp-heading-icon" aria-hidden="true"><i class="fa-solid fa-laptop-code"></i></span>Coding Tutorials<span class="cp-count">4</span></h2>
+                        <section class="cp-section" aria-labelledby="cp-list-2027">
+                            <h2 id="cp-list-2027" class="cp-heading themed-text-primary"><span class="cp-heading-icon" aria-hidden="true"><i class="fa-solid fa-laptop-code"></i></span>Coding Tutorials</h2>
+                            <div class="cp-list">
+                                <!-- replace this card with the first tutorial -->
+                                <article class="cp-item">
+                                    <span class="cp-num" aria-hidden="true"><i class="fa-regular fa-calendar-plus"></i></span>
+                                    <div class="cp-item-body">
+                                        <h3 class="cp-item-title themed-text-primary">Tutorials will be added during the semester</h3>
+                                        <p class="cp-meta themed-text-secondary">Until then, the notebooks from Spring 2026 are a good place to start.</p>
+                                    </div>
+                                    <a class="cp-open" href="#spring-2026">Spring 2026<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                                </article>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="cp-side" aria-label="Course information, Spring 2027">
+                        <section class="cp-panel" aria-labelledby="cp-details-2027">
+                            <h2 id="cp-details-2027" class="cp-panel-title themed-text-primary">Course Details</h2>
+                            <dl class="cp-facts">
+                                <div>
+                                    <dt><i class="fa-regular fa-user" aria-hidden="true"></i>Instructor</dt>
+                                    <dd><a href="https://prabhatkmishra.github.io" target="_blank" class="text-accent font-medium hover:underline">Dr. Prabhat K. Mishra</a></dd>
+                                </div>
+                                <div>
+                                    <dt><i class="fa-regular fa-clock" aria-hidden="true"></i>Timings</dt>
+                                    <dd>To be announced</dd>
+                                </div>
+                                <div>
+                                    <dt><i class="fa-solid fa-users" aria-hidden="true"></i>Teaching Assistants</dt>
+                                    <dd><ul class="cp-people"><li><span class="cp-avatar search-skip" aria-hidden="true">RS</span>Ranjan Sarkar</li><li><span class="cp-avatar search-skip" aria-hidden="true">AR</span>Adarsh Raj</li></ul></dd>
+                                </div>
+                            </dl>
+                        </section>
+                        <section class="cp-panel" aria-labelledby="cp-syllabus-2027">
+                            <h2 id="cp-syllabus-2027" class="cp-panel-title themed-text-primary">Syllabus</h2>
+                            <ol class="cp-syllabus"><li><span>Introduction</span></li><li><span><strong>Acting:</strong> RL, Q-Learning, SARSA, Gymnasium</span></li><li><span><strong>Planning:</strong> A*, RRT, PRM</span></li><li><span><strong>Sensing:</strong> Kalman Filter, Sensor Fusion, CNN, YOLO</span></li></ol>
+                        </section>
+                        <a class="cp-official" href="https://rhpilab.in/cps.html" target="_blank" rel="noopener">Visit Official Course Page<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                    </aside>
+                </div>
+
+                <div class="cp-layout" id="session-spring-2026" role="tabpanel" aria-labelledby="tab-spring-2026" hidden>
+                    <div class="cp-main">
+                        <section class="cp-section" aria-labelledby="cp-list-2026">
+                            <h2 id="cp-list-2026" class="cp-heading themed-text-primary"><span class="cp-heading-icon" aria-hidden="true"><i class="fa-solid fa-laptop-code"></i></span>Coding Tutorials<span class="cp-count">4</span></h2>
                             <div class="cp-list">
                                 <article class="cp-item">
                                     <span class="cp-num" aria-hidden="true">1</span>
@@ -324,13 +375,13 @@
                         </section>
                     </div>
 
-                    <aside class="cp-side" aria-label="Course information">
-                        <section class="cp-panel" aria-labelledby="cp-details">
-                            <h2 id="cp-details" class="cp-panel-title themed-text-primary">Course Details</h2>
+                    <aside class="cp-side" aria-label="Course information, Spring 2026">
+                        <section class="cp-panel" aria-labelledby="cp-details-2026">
+                            <h2 id="cp-details-2026" class="cp-panel-title themed-text-primary">Course Details</h2>
                             <dl class="cp-facts">
                                 <div>
                                     <dt><i class="fa-regular fa-user" aria-hidden="true"></i>Instructor</dt>
-                                    <dd><a href="https://rhpilab.in/people.html" target="_blank" class="text-accent font-medium hover:underline">Dr. Prabhat K. Mishra</a></dd>
+                                    <dd><a href="https://prabhatkmishra.github.io" target="_blank" class="text-accent font-medium hover:underline">Dr. Prabhat K. Mishra</a></dd>
                                 </div>
                                 <div>
                                     <dt><i class="fa-regular fa-clock" aria-hidden="true"></i>Timings</dt>
@@ -342,8 +393,9 @@
                                 </div>
                             </dl>
                         </section>
-                        <section class="cp-panel" aria-labelledby="cp-syllabus">
-                            <h2 id="cp-syllabus" class="cp-panel-title themed-text-primary">Syllabus</h2>
+                        <!-- search-skip: the same syllabus is found once, in the newest semester -->
+                        <section class="cp-panel search-skip" aria-labelledby="cp-syllabus-2026">
+                            <h2 id="cp-syllabus-2026" class="cp-panel-title themed-text-primary">Syllabus</h2>
                             <ol class="cp-syllabus"><li><span>Introduction</span></li><li><span><strong>Acting:</strong> RL, Q-Learning, SARSA, Gymnasium</span></li><li><span><strong>Planning:</strong> A*, RRT, PRM</span></li><li><span><strong>Sensing:</strong> Kalman Filter, Sensor Fusion, CNN, YOLO</span></li></ol>
                         </section>
                         <a class="cp-official" href="https://rhpilab.in/cps.html" target="_blank" rel="noopener">Visit Official Course Page<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>

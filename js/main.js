@@ -1130,7 +1130,7 @@ const markMatches = (text, pattern, className = '') => {
     const timelineSkeleton = `<div class="skeleton-stack">${bars('2.4rem', '11rem')}${bars('6.5rem', '100%', '100%', '100%')}</div>`;
     const SKELETONS = {
         index: skeletonPage(
-            '<div class="home-photo-col md:w-2/5 flex justify-center md:justify-start"><span class="is-round shrink-0 w-72 h-72 md:w-96 md:h-96"></span></div>' +
+            '<div class="home-photo-col md:w-2/5 flex"><span class="is-round shrink-0 w-72 h-72 md:w-96 md:h-96"></span></div>' +
             `<div class="skeleton-stack w-full md:w-3/5">${bars('3.5rem', '22rem')}${bars('1.2rem', '18rem')}${bars('1rem', '42rem', '40rem', '42rem', '26rem')}${bars('2.6rem', '9rem')}</div>`,
             'flex flex-col md:flex-row items-center gap-12'),
         talks: skeletonPage(skeletonHead + bars('50rem', '100%')),
@@ -1370,6 +1370,65 @@ const markMatches = (text, pattern, className = '') => {
         });
     }
 
+    // --- Semester tabs (a course assisted in more than one semester) ---
+    // .session-tabs in style.css: on the course page and in the TA popup. A click or the arrow keys choose
+    // a tab; onSelect gets its place in the row and whether the visitor chose it. Returns a function that
+    // chooses one from code.
+    const sessionHash = (term) => term.trim().toLowerCase().replace(/\s+/g, '-');   // "Spring 2027" -> "spring-2027"
+    const sessionTabs = (list, onSelect) => {
+        const select = (index, chosen = false) => {
+            const tabs = [...list.children];
+            tabs.forEach((tab, i) => {
+                tab.setAttribute('aria-selected', String(i === index));
+                tab.tabIndex = i === index ? 0 : -1;
+            });
+            list.style.setProperty('--count', tabs.length);
+            list.style.setProperty('--active', index);
+            onSelect(index, chosen);
+        };
+        list.addEventListener('click', (event) => {
+            const tab = event.target.closest('[role="tab"]');
+            if (tab) select([...list.children].indexOf(tab), true);
+        });
+        list.addEventListener('keydown', (event) => {
+            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            const tabs = [...list.children];
+            const next = (tabs.indexOf(event.target) + step + tabs.length) % tabs.length;
+            tabs[next].focus();
+            select(next, true);
+        });
+        return select;
+    };
+
+    // Course page: each tab shows its semester's panel. The semester is kept in the address
+    // (aicps.html#spring-2026), so a link can open it; without one the newest shows.
+    let openSession = () => {};   // also used by the site search, to open the semester of a hit
+    const courseSessions = document.querySelector('.cp-hero .session-tabs');
+    if (courseSessions) {
+        const tabs = [...courseSessions.children];
+        const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+        const hashes = tabs.map((tab) => sessionHash(tab.textContent));
+        const select = sessionTabs(courseSessions, (index, chosen) => {
+            const wasHidden = panels[index].hidden;
+            panels.forEach((panel, i) => { panel.hidden = i !== index; });
+            if (wasHidden && !prefersReducedMotion) {
+                panels[index].animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+                    { duration: 400, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+            }
+            if (chosen) history.replaceState(null, '', `${location.pathname}${location.search}#${hashes[index]}`);
+        });
+        openSession = (panel) => select(panels.indexOf(panel));
+        select(Math.max(hashes.indexOf(location.hash.slice(1)), 0));
+        window.addEventListener('hashchange', () => {   // a link to a semester on this page, or Back
+            const index = location.hash ? hashes.indexOf(location.hash.slice(1)) : 0;
+            if (index < 0 || !panels[index].hidden) return;
+            select(index);
+            tabs[index].focus({ preventScroll: true });   // the link may have gone with its panel
+        });
+    }
+
     // --- Course Modal (TA page) ---
     const courseData = {
         'amfai': {
@@ -1394,6 +1453,11 @@ const markMatches = (text, pattern, className = '') => {
                 'Acting: RL, Q-Learning, SARSA, Gymnasium',
                 'Planning: A*, RRT, PRM',
                 'Sensing: Kalman Filter, Sensor Fusion, CNN, YOLO',
+            ],
+            // one tab per semester in the popup, newest first; button: instead of "View Coding Tutorials"
+            sessions: [
+                { term: 'Spring 2027', note: 'Tutorials will be added during the semester.', button: 'View Semester Page' },
+                { term: 'Spring 2026', note: '4 coding tutorials, January to March 2026.' },
             ],
             tutorialUrl: 'aicps.html',
             link: 'https://rhpilab.in/cps.html'
@@ -1466,6 +1530,19 @@ const markMatches = (text, pattern, className = '') => {
         const modalTutorialBtn = document.getElementById('modal-tutorial-btn');
         const modalTutorialContainer = document.getElementById('modal-tutorial-container');
         const modalFullscreenLink = document.getElementById('modal-fullscreen-link');
+        const modalBody = document.getElementById('modal-body');
+        const modalSessions = document.getElementById('modal-sessions');
+        const modalNote = document.getElementById('modal-session-note');
+        const tutorialLabel = modalTutorialBtn.querySelector('span');
+        const TUTORIALS = tutorialLabel.textContent;
+
+        let shownCourse = null;
+        const selectSession = modalSessions && sessionTabs(modalSessions, (index) => {   // only ta.html has the tabs
+            const { term, note, button } = shownCourse.sessions[index];
+            modalNote.textContent = note;
+            tutorialLabel.textContent = button || TUTORIALS;
+            modalTutorialBtn.href = `${shownCourse.tutorialUrl}#${sessionHash(term)}`;
+        });
 
         document.querySelectorAll('.course-card').forEach(card => {
             card.addEventListener('click', (event) => {
@@ -1484,6 +1561,21 @@ const markMatches = (text, pattern, className = '') => {
                     modalTutorialContainer.classList.remove('hidden');
                 } else {
                     modalTutorialContainer.classList.add('hidden');
+                }
+
+                // Semester tabs; the popup opens on the one from the year the cards are filtered by, else the newest
+                const { sessions } = data;
+                shownCourse = data;
+                tutorialLabel.textContent = TUTORIALS;
+                if (modalSessions) {
+                    modalSessions.hidden = modalNote.hidden = !sessions;
+                    modalBody.role = sessions ? 'tabpanel' : null;
+                }
+                if (modalSessions && sessions) {
+                    modalSessions.innerHTML = sessions.map(({ term }) =>
+                        `<button type="button" role="tab" aria-controls="modal-body">${term}</button>`).join('');
+                    const filteredBy = new URLSearchParams(location.search).get('year');
+                    selectSession(Math.max(sessions.findIndex(({ term }) => term.endsWith(filteredBy)), 0));
                 }
 
                 // Our own course pages open in the same tab, official course sites in a new one
@@ -1510,10 +1602,10 @@ const markMatches = (text, pattern, className = '') => {
     // --- Course search (TA page) ---
     // Filters the course cards as you type. A card is matched on its semester and year, code, name,
     // short name (RL, AICPS...), instructor and, from courseData, its topics; every word typed must
-    // match somewhere. The semester chips narrow the list further. Matching words are highlighted,
+    // match somewhere. The year chips narrow the list further. Matching words are highlighted,
     // a card found only through a topic shows that topic, and the remaining cards glide into place.
     // Enter opens the card when only one is left; Esc clears. The search is kept in the address bar
-    // (?course=...&semester=...) so a filtered list can be shared.
+    // (?course=...&year=...) so a filtered list can be shared.
     const courseFilterInput = document.getElementById('course-filter-input');
     if (courseFilterInput) {
         const filterBox = courseFilterInput.closest('.course-filter');
@@ -1531,10 +1623,9 @@ const markMatches = (text, pattern, className = '') => {
         const courses = [...courseGrid.querySelectorAll('.course-card')].map((card) => {
             const info = courseData[card.dataset.course] || {};
             // the card's parts (see the .ta-card markup in ta.html); each is searched and highlighted
-            const fields = ['.ta-card-term', '.ta-card-code', '.ta-card-title', '.ta-card-instructor a']
-                .map((selector) => card.querySelector(selector))
+            const fields = [...card.querySelectorAll('.ta-card-term, .ta-card-code, .ta-card-title, .ta-card-instructor a')]
                 .map((el) => ({ el, text: el.textContent.replace(/\s+/g, ' ').trim() }));
-            const term = fields[0].text;
+            const terms = fields.filter(({ el }) => el.matches('.ta-card-term')).map(({ text }) => text);
             const topics = (info.topics || []).filter((topic) => !/updated soon/i.test(topic))
                 .map((text) => ({ text, search: searchable(text) }));
             // the line that names the topic when that is what matched (hidden otherwise), under the instructor
@@ -1543,10 +1634,10 @@ const markMatches = (text, pattern, className = '') => {
             topicLine.hidden = true;
             card.querySelector('.ta-card-body').appendChild(topicLine);
             return {
-                card, fields, term, topics, topicLine,
+                card, fields, terms, topics, topicLine,
                 shortname: info.shortname || '',
                 // what the card shows; "fall" finds autumn courses too
-                search: searchable([...fields.map((f) => f.text), /autumn/i.test(term) ? 'fall' : ''].join(' ')),
+                search: searchable([...fields.map((f) => f.text), /autumn/i.test(terms.join()) ? 'fall' : ''].join(' ')),
                 alias: searchable(info.shortname || ''),
             };
         });
@@ -1556,12 +1647,13 @@ const markMatches = (text, pattern, className = '') => {
         // Wrap the searched words in <mark>
         const markTerms = (text, pattern) => (pattern ? markMatches(text, pattern, 'course-hit') : escapeText(text));
 
-        // One chip per semester, in the order the cards list them, plus "All"
-        let activeTerm = '';
-        const terms = [...new Set(courses.map((c) => c.term))];
-        chipsBox.innerHTML = ['', ...terms].map((term) => `
-            <button type="button" class="course-chip" data-term="${escapeText(term)}" aria-pressed="false">
-                ${term ? escapeText(term) : 'All'}<span class="course-chip-count"></span>
+        // One chip per year, newest first, plus "All"
+        let activeYear = '';
+        const inYear = (course, year) => !year || course.terms.some((term) => term.endsWith(year));
+        const years = [...new Set(courses.flatMap((c) => c.terms.map((term) => term.slice(-4))))].sort().reverse();
+        chipsBox.innerHTML = ['', ...years].map((year) => `
+            <button type="button" class="course-chip" data-year="${escapeText(year)}" aria-pressed="false">
+                ${escapeText(year) || 'All'}<span class="course-chip-count"></span>
             </button>`).join('');
         const chips = [...chipsBox.querySelectorAll('.course-chip')];
 
@@ -1583,8 +1675,13 @@ const markMatches = (text, pattern, className = '') => {
 
             let shown = 0;
             courses.forEach((course) => {
-                const visible = matchesText(course, queryTerms) && (!activeTerm || course.term === activeTerm);
+                const visible = matchesText(course, queryTerms) && inYear(course, activeYear);
                 course.card.hidden = !visible;
+                // "View Details" opens the semester from the year the cards are filtered by
+                if (course.terms.length > 1) {
+                    const term = activeYear && course.terms.find((t) => t.endsWith(activeYear));
+                    course.card.querySelector('.ta-card-more').hash = term ? sessionHash(term) : '';
+                }
                 course.fields.forEach(({ el, text }) => { el.innerHTML = markTerms(text, visible ? pattern : null); });
                 // a word that is not on the card itself was found in a topic (or is the short name):
                 // say so on the card, preferring a topic that has all of those words
@@ -1609,28 +1706,28 @@ const markMatches = (text, pattern, className = '') => {
 
             // chips: pressed state, and how many courses each would show with the words typed
             chips.forEach((chip) => {
-                const term = chip.dataset.term;
-                const count = courses.filter((c) => (!term || c.term === term) && matchesText(c, queryTerms)).length;
-                chip.setAttribute('aria-pressed', String(term === activeTerm));
+                const { year } = chip.dataset;
+                const count = courses.filter((c) => inYear(c, year) && matchesText(c, queryTerms)).length;
+                chip.setAttribute('aria-pressed', String(year === activeYear));
                 chip.classList.toggle('is-empty', count === 0);
                 chip.querySelector('.course-chip-count').textContent = count;
             });
 
-            const filtered = Boolean(queryTerms.length || activeTerm);
+            const filtered = Boolean(queryTerms.length || activeYear);
             clearButton.hidden = !query;
             filterStatus.textContent = filtered
-                ? `Showing ${shown} of ${courses.length} courses${shown === 1 ? ' · press Enter to open' : ''}`
+                ? `Showing ${shown} of ${courses.length} courses${shown === 1 && queryTerms.length ? ' · press Enter to open' : ''}`
                 : `${courses.length} courses`;
             emptyState.hidden = shown > 0;
             if (!shown) {
-                const inTerm = activeTerm ? ` in ${activeTerm}` : '';
-                emptyTitle.textContent = queryTerms.length ? `No courses match “${query.trim()}”${inTerm}` : `No courses${inTerm}`;
+                const when = activeYear ? ` in ${activeYear}` : '';
+                emptyTitle.textContent = queryTerms.length ? `No courses match “${query.trim()}”${when}` : `No courses${when}`;
             }
 
             // keep the search in the address bar
             const params = new URLSearchParams(location.search);
             query.trim() ? params.set('course', query.trim()) : params.delete('course');
-            activeTerm ? params.set('semester', activeTerm) : params.delete('semester');
+            activeYear ? params.set('year', activeYear) : params.delete('year');
             const search = params.toString();
             history.replaceState(null, '', location.pathname + (search ? `?${search}` : '') + location.hash);
 
@@ -1687,22 +1784,22 @@ const markMatches = (text, pattern, className = '') => {
         chipsBox.addEventListener('click', (event) => {
             const chip = event.target.closest('.course-chip');
             if (chip) {
-                // pressing the active semester again goes back to all
-                activeTerm = chip.dataset.term === activeTerm ? '' : chip.dataset.term;
+                // pressing the active year again goes back to all
+                activeYear = chip.dataset.year === activeYear ? '' : chip.dataset.year;
                 applyFilter();
             }
         });
         emptyState.querySelector('.course-filter-reset').addEventListener('click', () => {
             courseFilterInput.value = '';
-            activeTerm = '';
+            activeYear = '';
             applyFilter();
             courseFilterInput.focus();
         });
 
-        // a shared link (ta.html?course=...&semester=...) opens with that search
+        // a shared link (ta.html?course=...&year=...) opens with that search
         const initial = new URLSearchParams(location.search);
         courseFilterInput.value = initial.get('course') || '';
-        activeTerm = terms.includes(initial.get('semester')) ? initial.get('semester') : '';
+        activeYear = years.includes(initial.get('year')) ? initial.get('year') : '';
         applyFilter(false);
     }
 
@@ -1889,6 +1986,52 @@ const markMatches = (text, pattern, className = '') => {
     };
     window.addEventListener('load', () => requestAnimationFrame(scrollToHashTarget));
 
+    // --- Intro paragraph on phones (home page) ---
+    // It is justified, and a line that stops far short of the edge would get wide gaps between its words. The
+    // width that makes the lines most alike before stretching is found by trying (down to 80% of the room).
+    const intro = document.querySelector('.home-intro');
+    if (intro) {
+        const phone = window.matchMedia('(max-width: 767px)');
+        const range = document.createRange();
+        const lineWidths = () => {
+            range.selectNodeContents(intro);
+            const start = intro.getBoundingClientRect();
+            const lines = new Map();   // a line has a box for each piece of text; links and bold text are pieces
+            const lineHeight = parseFloat(getComputedStyle(intro).lineHeight);
+            for (const box of range.getClientRects()) {
+                const line = Math.floor((box.top + box.height / 2 - start.top) / lineHeight);
+                lines.set(line, Math.max(lines.get(line) || 0, box.right - start.left));
+            }
+            return [...lines.values()];
+        };
+        const fitIntro = () => {
+            intro.style.maxWidth = '';
+            if (!phone.matches) return;
+            const room = intro.clientWidth;
+            intro.style.textAlign = 'left';   // to see how long the lines are on their own
+            let best = { score: Infinity, width: room };
+            for (let width = room; width >= room * 0.8; width -= 2) {
+                intro.style.maxWidth = `${width}px`;
+                const lines = lineWidths();
+                const longest = Math.max(...lines);
+                const gaps = lines.slice(0, -1).map((line) => longest - line);   // the last line may be short
+                // how uneven the lines are, plus a little for the room given up
+                const score = Math.hypot(...gaps) / Math.sqrt(gaps.length) + (room - width) * 0.15;
+                if (score < best.score) best = { score, width: Math.ceil(longest) + 1 };
+            }
+            intro.style.maxWidth = `${best.width}px`;
+            intro.style.textAlign = '';
+        };
+        fitIntro();
+        document.fonts?.ready.then(fitIntro);
+        let fittedAt = window.innerWidth;
+        window.addEventListener('resize', () => {   // not when only the phone's address bar moves
+            if (window.innerWidth === fittedAt) return;
+            fittedAt = window.innerWidth;
+            fitIntro();
+        });
+    }
+
     // --- RECENT NEWS: EXPAND OLDER (home page) ---
     const newsContainer = document.getElementById('news-container');
     const loadMoreBtn = document.getElementById('load-more-news');
@@ -1998,9 +2141,14 @@ const markMatches = (text, pattern, className = '') => {
         return month >= 0 ? new Date(Number(match[2]), month, 1) : null;
     };
 
+    let newsYear = null;   // of the item above; phones leave a wider gap where it changes
     document.querySelectorAll('.news-item').forEach((item) => {
         const dateCell = item.firstElementChild;
         const date = dateCell && newsItemDate(item, dateCell.textContent);
+        if (date) {
+            item.classList.toggle('is-year-start', newsYear !== null && date.getFullYear() !== newsYear);
+            newsYear = date.getFullYear();
+        }
         const ageInDays = date ? (Date.now() - date.getTime()) / 86400000 : Infinity;
 
         if (ageInDays >= 0 && ageInDays <= NEWS_NEW_DAYS) {
@@ -2666,6 +2814,8 @@ const markMatches = (text, pattern, className = '') => {
                 expandOlderNews();   // the hit is in the collapsed older news: open it first
             }
             target.element.closest('details')?.setAttribute('open', '');   // or in a closed abstract
+            const semester = target.element.closest('[role="tabpanel"][hidden]');   // or under another semester's tab
+            if (semester) openSession(semester);
             target.element.classList.add('search-target');
             // wait a frame so layout (fonts, scroll animations) has settled
             requestAnimationFrame(() => window.siteScrollTo(target.element, { block: 'center' }));

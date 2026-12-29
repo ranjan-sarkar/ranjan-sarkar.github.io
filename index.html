@@ -364,7 +364,7 @@
         <!-- Home Section -->
         <section id="home" class="scroll-animate scroll-mt-20 pt-12 pb-20 md:pt-14 md:pb-28">
             <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center gap-12">
-                <div class="home-photo-col md:w-2/5 flex justify-center md:justify-start">
+                <div class="home-photo-col md:w-2/5 flex">
                     <!-- Round frame keeps its size and shadow; only the picture inside zooms on hover -->
                     <div
                         class="profile-photo shrink-0 rounded-full w-72 h-72 md:w-96 md:h-96 overflow-hidden shadow-2xl">
@@ -377,7 +377,7 @@
                         </picture>
                     </div>
                 </div>
-                <div class="md:w-3/5 text-center md:text-left">
+                <div class="md:w-3/5">
                     <!-- Hero text: role tag, name, institute, a short intro, then the bio lines
                          (.home-role, .home-institute, .home-intro and .home-bio in style.css) -->
                     <p class="home-role mb-4"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>PhD Scholar ·
@@ -401,10 +401,14 @@
                         <dt><i class="fa-solid fa-user-tie" aria-hidden="true"></i>Advisor</dt>
                         <dd><a href="https://prabhatkmishra.github.io" target="_blank" rel="noopener"
                                 class="themed-text-primary text-accent">Dr. Prabhat Kumar Mishra</a></dd>
-                        <dt><i class="fa-solid fa-flask" aria-hidden="true"></i>Lab</dt>
-                        <dd><a href="https://rhpilab.in" target="_blank" rel="noopener"
+                        <dt class="home-lab-label"><i class="fa-solid fa-flask" aria-hidden="true"></i>Lab</dt>
+                        <dd class="home-lab"><a href="https://rhpilab.in" target="_blank" rel="noopener" class="inst-logo"
+                                tabindex="-1" aria-hidden="true"><img src="Content/logos/rhpi-lab.svg" width="1152"
+                                    height="1011" alt=""></a>
+                            <a href="https://rhpilab.in" target="_blank" rel="noopener"
                                 class="themed-text-primary text-accent">RHPI Lab</a>
-                            <span class="themed-text-secondary">· Receding Horizon &amp; Predictive Intelligence</span>
+                            <span class="themed-text-secondary">Receding Horizon
+                                &amp; Predictive Intelligence</span>
                         </dd>
                         <!-- Research tags, hidden for now (the research areas are in the paragraph above);
                              uncomment to show them again, the .home-bio-tags styles are still in style.css
@@ -419,7 +423,9 @@
                         </dd>
                         -->
                     </dl>
-                    <!-- Affiliations: the logo tiles are the same .inst-logo tiles as on the Background page -->
+                    <!-- Affiliations, hidden for now (the institute and the lab are named above); uncomment to show
+                         them again, the .affiliations styles are still in style.css. The logo tiles are the same
+                         .inst-logo tiles as on the Background page
                     <div class="affiliations mb-8">
                         <a href="https://ai.iitkgp.ac.in" target="_blank" rel="noopener" class="affiliation">
                             <span class="inst-logo"><img src="Content/logos/iit-kharagpur.webp" width="176" height="176"
@@ -439,14 +445,15 @@
                             </span>
                         </a>
                     </div>
+                    -->
                     <div
-                        class="home-links flex flex-wrap items-center justify-center md:justify-start gap-x-7 gap-y-8 mb-5">
+                        class="home-links flex flex-wrap items-center gap-x-7 gap-y-8 mb-5">
                         <!-- hover effect: .resume-btn in style.css -->
                         <a href="Resume_RANJAN.pdf" target="_blank" class="resume-btn shrink-0">
                             <span class="resume-btn-label">Resume</span>
                             <i class="fa-solid fa-chevron-right resume-btn-icon" aria-hidden="true"></i>
                         </a>
-                        <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 md:justify-start">
+                        <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
                             <a href="mailto:ranjan.sarkar.24@kgpian.iitkgp.ac.in" target="_blank" aria-label="Email"
                                 data-tooltip="Email" class="social-icon-link themed-text-secondary"><i
                                     class="fas fa-envelope fa-lg"></i></a>
@@ -624,38 +631,36 @@
         <section id="publications" class="scroll-animate scroll-mt-10 pt-20 pb-20 md:pt-20 md:pb-20">
             <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <h2 class="type-section font-bold text-center themed-text-primary themed-accent mb-12">Publications</h2>
-                <div class="max-w-5xl mx-auto border-t themed-border">
-                    <div
-                        class="flex flex-col gap-2 py-5 px-4 border-b themed-border sm:flex-row sm:items-center sm:gap-6">
-                        <span
-                            class="shrink-0 sm:w-24 text-xs font-semibold uppercase tracking-wide themed-accent">Accepted
-                            at ICC 2027</span>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="type-card-title font-serif italic themed-text-primary">
-                                LQG solution for POMDP without estimating states: A minimum variance approach
-                            </h3>
-                            <p class="text-sm themed-text-primary mt-1">
-                                Ranjan Sarkar, Prabhat K. Mishra
-                            </p>
+                <div class="paper-list">
+                    <article class="paper">
+                        <p class="paper-venue">
+                            <strong><a href="https://controlsociety.org/icc/" target="_blank" rel="noopener"
+                                    class="themed-accent text-accent"><span class="visually-hidden">Indian Control
+                                        Conference, </span>ICC 2027</a></strong>
+                            <span>Accepted &middot; Sep 2026</span>
+                        </p>
+                        <div class="min-w-0">
+                            <h3 class="paper-title type-card-title font-serif italic themed-text-primary"><a
+                                    href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener">LQG solution
+                                    for POMDP without estimating states: A minimum variance approach</a></h3>
+                            <p class="text-sm themed-text-primary mt-1">Ranjan Sarkar, Prabhat K. Mishra</p>
                         </div>
-                        <div class="shrink-0 flex items-center gap-4 text-sm">
-                            <a href="https://arxiv.org/abs/2607.12135" target="_blank"
-                                class="themed-accent text-accent font-medium">Paper</a>
-                            <button type="button" class="cite-trigger themed-accent text-accent font-medium"
+                        <div class="paper-links">
+                            <a href="https://arxiv.org/abs/2607.12135" target="_blank" rel="noopener"
+                                class="pub-link">Paper</a>
+                            <button type="button" class="pub-link cite-trigger"
                                 data-cite-title="BibTeX Citation" data-bibtex="@article{ranjan2026_lqg,
     title={{LQG} solution for {POMDP} without estimating states: A minimum variance approach},
     author={Sarkar, Ranjan and Mishra, Prabhat K.},
     journal={arXiv preprint arXiv:2607.12135},
     year={2026},
     url={https://arxiv.org/abs/2607.12135}
-}">
-                                Cite
-                            </button>
+}">Cite</button>
                         </div>
-                    </div>
+                    </article>
                     <!--
-                    To add a paper here, copy the row above (keep this list to the 3 most recent;
-                    the full entry with abstract goes on publications.html).
+                    To add a paper here, copy the article above (keep this list to the 3 most recent;
+                    the summary, figure, abstract and other links go on publications.html).
                     -->
                 </div>
                 <div class="text-center mt-10">
@@ -681,7 +686,7 @@
                             <h3 class="ta-feature-title themed-text-primary">Reinforcement Learning</h3>
                             <p class="themed-text-secondary text-sm"><i class="fa-regular fa-user card-instructor-icon"
                                     title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor:
-                                </span><a href="https://rhpilab.in/people.html" target="_blank"
+                                </span><a href="https://prabhatkmishra.github.io" target="_blank"
                                     class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
                         </div>
                         <div class="ta-feature-aside">
@@ -696,7 +701,7 @@
                             <h3 class="ta-feature-title themed-text-primary">AI for Robot Autonomy</h3>
                             <p class="themed-text-secondary text-sm"><i class="fa-regular fa-user card-instructor-icon"
                                     title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor:
-                                </span><a href="https://rhpilab.in/people.html" target="_blank"
+                                </span><a href="https://prabhatkmishra.github.io" target="_blank"
                                     class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
                         </div>
                         <div class="ta-feature-aside">

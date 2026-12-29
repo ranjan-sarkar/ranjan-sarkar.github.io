@@ -688,8 +688,52 @@ body {
     }
 }
 
-/* Home: the short intro paragraph. Not justified: on screen that leaves uneven gaps between words.
-   It keeps the hero's alignment (centred on phones, left from tablets up). */
+/* Home hero on phones: everything is centred on the same line. The paragraph is too long to centre: it is even on
+   both sides, and js/main.js narrows it until its lines need little stretching for that */
+@media (max-width: 767px) {
+    #home > .container {
+        align-items: stretch;
+        gap: 1.75rem;
+    }
+
+    #home .home-photo-col,
+    #home .home-links {
+        justify-content: center;
+    }
+
+    #home .home-photo-col + div {
+        text-align: center;
+    }
+
+    #home .profile-photo {
+        width: 15rem;
+        height: 15rem;
+    }
+
+    #home .home-intro {
+        margin-inline: auto;
+        text-align: justify;
+        -webkit-hyphens: auto;
+        hyphens: auto;   /* long words only, never leaving fewer than 4 letters on a line */
+        hyphenate-limit-chars: 8 4 4;
+    }
+
+    #home .home-bio {
+        margin-inline: auto;
+    }
+
+    /* the lab's logo is as tall as the two lines beside it; the full name shrinks a little to stay on one */
+    #home .home-lab .inst-logo {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    #home .home-lab .themed-text-secondary {
+        font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+    }
+}
+
+/* Home: the short intro paragraph. Not justified on wider screens: that leaves uneven gaps between words. */
 .home-intro {
     font-size: 1.0625rem;   /* a little larger than body text (17px at the default size) */
     line-height: 1.6;
@@ -697,7 +741,7 @@ body {
 
 /* Home: the bio, one fact per line. A two-column grid: a small uppercase label with an icon on the
    left, the value on the right, with a thin accent rule down the side. The block is only as wide
-   as its content, so on phones it sits centred under the name while its lines stay left-aligned.
+   as its content; on phones it sits centred under the paragraph.
    Research areas are soft accent tags. Very narrow phones put each label above its value. */
 .home-bio {
     display: grid;
@@ -706,16 +750,9 @@ body {
     gap: 0.5rem 1.5rem;
     width: fit-content;
     max-width: 100%;
-    margin-inline: auto;
     padding: 0.25rem 0 0.25rem 1.25rem;
     border-left: 2px solid rgba(79, 70, 229, 0.3);
     text-align: left;
-}
-
-@media (min-width: 768px) {
-    .home-bio {
-        margin-inline: 0;
-    }
 }
 
 .home-bio dt {
@@ -751,6 +788,44 @@ body {
 .dark .home-bio .themed-text-secondary,
 .dark .affiliation-text .themed-text-secondary {
     color: #cbd5e1;
+}
+
+/* The lab: its logo, then its name with the full name under it. The same on every screen and layout. */
+.home-bio .home-lab-label {
+    align-self: center;
+}
+
+.home-lab {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.7rem;
+    align-items: center;
+}
+
+.home-lab .inst-logo {
+    grid-row: 1 / span 2;
+    flex-shrink: 0;
+    transition: border-color 0.3s ease;
+}
+
+.home-lab .inst-logo:hover {
+    border-color: var(--accent-light);
+}
+
+.dark .home-lab .inst-logo:hover {
+    border-color: var(--accent-dark);
+}
+
+.home-lab .text-accent {
+    justify-self: start;   /* its underline is as wide as the name */
+    align-self: end;
+    line-height: 1.3;
+}
+
+.home-lab .themed-text-secondary {
+    align-self: start;
+    font-size: 0.875rem;
+    line-height: 1.3;
 }
 
 .home-bio-tags {
@@ -1071,6 +1146,15 @@ html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
 }
 
 @media (max-width: 767.98px) {
+    .page-skeleton .home-photo-col {   /* as in "Home hero on phones" */
+        margin-bottom: -1.25rem;
+    }
+
+    .page-skeleton .home-photo-col .is-round {
+        width: 15rem;
+        height: 15rem;
+    }
+
     .page-skeleton .home-photo-col + .skeleton-stack {
         justify-items: center;
     }
@@ -2984,9 +3068,8 @@ html.modal-open {
     font-weight: 600;
 }
 
-/* The abstract: a strip under both columns. As it opens, the text wipes in from the left
-   while the height slides (the row grows from 0fr to 1fr); browsers without ::details-content open
-   it at once. */
+/* The abstract: a strip under both columns. Its height slides open and shut the same way (the row
+   grows from 0fr to 1fr); browsers without ::details-content open it at once. */
 .pub-abstract {
     grid-column: 1 / -1;
     border-top: 1px solid var(--border-light);
@@ -3027,7 +3110,7 @@ html.modal-open {
 
 .pub-abstract summary i {
     font-size: 0.75em;
-    transition: transform 0.2s ease-out;
+    transition: transform 0.3s ease-in-out;
 }
 
 .pub-abstract[open] summary i {
@@ -3046,25 +3129,11 @@ html.modal-open {
 .pub-abstract::details-content {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.25s ease-out, content-visibility 0.25s allow-discrete;
+    transition: grid-template-rows 0.3s ease-in-out, content-visibility 0.3s allow-discrete;
 }
 
 .pub-abstract[open]::details-content {
     grid-template-rows: 1fr;
-}
-
-/* the wipe: a soft-edged mask, wider than the text, slides across it once */
-.pub-abstract[open] p {
-    -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
-    mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
-    animation: pub-abstract-wipe 0.5s ease-out;
-}
-
-@keyframes pub-abstract-wipe {
-    from {
-        -webkit-mask-position: 100% 0;
-        mask-position: 100% 0;
-    }
 }
 
 @media (min-width: 768px) {
@@ -3083,17 +3152,13 @@ html.modal-open {
         transition: none;
     }
 
-    .pub-abstract[open] p {
-        animation: none;
-    }
-
     .pub-card:hover,
     .pub-card:hover .pub-figure img {
         transform: none;
     }
 }
 
-/* Outlined link buttons (Paper, Poster, Cite ... on the Publications page, and the Background page) */
+/* Outlined link buttons (Paper, Poster, Cite ... on the Publications page, the home page's list, and the Background page) */
 .pub-link {
     display: inline-flex;
     align-items: center;
@@ -3141,6 +3206,110 @@ html.modal-open {
 .dark .pub-link.is-disabled:hover {
     border-color: var(--border-dark);
     color: var(--text-dark-secondary);
+}
+
+/* ---------- Publication list on the home page ---------- */
+/* One short entry per paper: where and when it appeared, title and authors, and its links, in three columns
+   that line up from paper to paper. A short accent rule opens each entry and runs the full width on
+   hover. On phones the columns stack. */
+.paper-list {
+    max-width: 64rem;
+    margin-inline: auto;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.paper {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--border-light);
+}
+
+.dark .paper-list,
+.dark .paper {
+    border-color: var(--border-dark);
+}
+
+.paper::before {
+    content: '';
+    position: absolute;
+    top: -1px;   /* over the grey line */
+    left: 0;
+    width: 3rem;
+    height: 2px;
+    background-color: var(--accent-light);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .paper::before {
+    background-color: var(--accent-dark);
+}
+
+.paper:hover::before,
+.paper:focus-within::before {
+    width: 100%;
+}
+
+.paper-venue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text-light-secondary);
+}
+
+.dark .paper-venue {
+    color: var(--text-dark-secondary);
+}
+
+.paper-venue strong {
+    font-size: 1.0625rem;
+    font-weight: 700;
+}
+
+.paper-title {
+    text-wrap: balance;
+}
+
+.paper-title a {
+    transition: color 0.2s ease;
+}
+
+.paper-title a:hover,
+.paper-title a:focus-visible {
+    color: var(--accent-light);
+}
+
+.dark .paper-title a:hover,
+.dark .paper-title a:focus-visible {
+    color: var(--accent-dark);
+}
+
+.paper-links {
+    display: flex;
+    gap: 0.6rem;
+}
+
+@media (min-width: 768px) {
+    .paper {
+        grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 2rem;
+        padding: 1.75rem 0;
+    }
+
+    .paper-venue {
+        flex-direction: column;
+        row-gap: 0.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .paper::before {
+        transition: none;
+    }
 }
 
 /* ---------- "New" tag on recent news (added by js/main.js to items from the last 30 days) ---------- */
@@ -3199,8 +3368,8 @@ html.modal-open {
     border-color: var(--accent-dark);
 }
 
-/* Phones: the news is a timeline of cards. The date heads its card instead of taking a column beside
-   it, so the text gets the width; a rail with a dot for every item runs down the left. */
+/* Phones: the news is a timeline. The date heads its item instead of taking a column beside it, so
+   the text gets the width; a rail with a dot for every item runs down the left. */
 @media (max-width: 767px) {
     #news-container {
         position: relative;
@@ -3210,7 +3379,7 @@ html.modal-open {
     #news-container::before {
         content: '';
         position: absolute;
-        top: 1.5rem;
+        top: 0.6rem;
         bottom: 0;
         left: calc(0.625rem - 1px);
         width: 2px;
@@ -3220,22 +3389,19 @@ html.modal-open {
     #news-container > .news-item {
         position: relative;
         display: block;
-        padding: 0.9rem 0.95rem 1rem;
-        border: 1px solid var(--border-light);
-        border-radius: 1rem;
-        background-color: var(--bg-light-secondary);
     }
 
-    #news-container > .news-item + .news-item {
-        margin-top: 0.8rem;
+    /* a wider gap where the year changes (class added by js/main.js) */
+    #news-container > .news-item.is-year-start {
+        margin-top: 2.75rem;
     }
 
     /* the dot, on the rail beside the date; the latest one is filled */
     .news-item::before {
         content: '';
         position: absolute;
-        top: 1.1rem;
-        left: calc(-1.625rem - 1px);
+        top: 0.2rem;
+        left: -1.625rem;
         width: 0.75rem;
         height: 0.75rem;
         border: 2px solid var(--accent-light);
@@ -3264,28 +3430,30 @@ html.modal-open {
 
     .news-item .news-new-tag {
         position: absolute;
-        top: 0.85rem;
-        right: 0.95rem;
+        top: 0;
+        right: 0;
         margin: 0;
     }
 
-    /* on a line of its own, tall enough for a thumb */
+    /* small, on a line of its own; the area that takes a tap reaches past it */
     .news-item .news-action {
+        position: relative;
         display: flex;
         align-items: center;
         width: fit-content;
-        min-height: 2.1rem;
-        margin: 0.65rem 0 0;
-        padding-inline: 0.95rem;
+        margin: 0.5rem 0 0;
+        padding: 0.3rem 0.65rem;
+        font-size: 0.75rem;
+    }
+
+    .news-item .news-action::after {
+        content: '';
+        position: absolute;
+        inset: -0.5rem;
     }
 
     .dark #news-container::before {
         background: linear-gradient(var(--accent-dark), var(--border-dark) 40%, var(--border-dark) 80%, transparent);
-    }
-
-    .dark #news-container > .news-item {
-        border-color: var(--border-dark);
-        background-color: var(--bg-dark-secondary);
     }
 
     .dark .news-item::before {
@@ -4037,6 +4205,133 @@ button.text-accent:focus-visible {
     font-size: 1.125rem;
 }
 
+/* Semester tabs, for a course assisted in more than one semester: one per semester, newest first, with an
+   accent thumb that slides to the chosen one (--count and --active come from js/main.js). They sit on the
+   separator under the course title, in place of its accent bar, and under the title in the TA popup.
+   A pale copy of the thumb (::after) follows it more slowly and shows only on the way, as its wake. */
+.session-tabs {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    max-width: 100%;
+    padding: 0.25rem;
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    background-color: var(--bg-light-secondary);
+    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.3);
+}
+
+.session-tabs[hidden],
+.cp-layout[hidden] {
+    display: none;
+}
+
+.session-tabs::before,
+.session-tabs::after {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    width: calc((100% - 0.5rem) / var(--count, 2));
+    border-radius: 999px;
+    background-color: var(--accent-light);
+    transform: translateX(calc(100% * var(--active, 0)));
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.session-tabs::after {
+    z-index: -1;
+    opacity: 0.35;
+    transition-duration: 0.9s;
+}
+
+.session-tabs [role="tab"] {
+    position: relative;
+    height: 2.25rem;
+    padding: 0 1.15rem;
+    border-radius: 999px;
+    color: var(--text-light-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.25s ease;
+}
+
+.session-tabs [role="tab"]:hover {
+    color: var(--accent-light);
+}
+
+.session-tabs [role="tab"][aria-selected="true"] {
+    color: #ffffff;
+}
+
+.session-tabs [role="tab"]:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 3px;
+}
+
+.dark .session-tabs {
+    border-color: var(--border-dark);
+    background-color: var(--bg-dark-secondary);
+    box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.7);
+}
+
+.dark .session-tabs::before,
+.dark .session-tabs::after {
+    background-color: var(--accent-dark);
+}
+
+.dark .session-tabs [role="tab"] {
+    color: var(--text-dark-secondary);
+}
+
+.dark .session-tabs [role="tab"]:hover {
+    color: var(--accent-dark);
+}
+
+.dark .session-tabs [role="tab"][aria-selected="true"] {
+    color: #0f172a;
+}
+
+.dark .session-tabs [role="tab"]:focus-visible {
+    outline-color: var(--accent-dark);
+}
+
+.cp-hero .session-tabs {
+    margin-top: 1.4rem;
+}
+
+/* the line runs behind the middle of the tabs (2.875rem tall) */
+.cp-hero.has-sessions::after {
+    margin-top: calc(-1.4375rem - 1.5px);
+    margin-bottom: calc(1.4375rem - 1.5px);
+}
+
+#course-modal .session-tabs {
+    margin-bottom: 1rem;
+    background-color: var(--bg-light-primary);
+    box-shadow: none;
+}
+
+.dark #course-modal .session-tabs {
+    background-color: var(--bg-dark-primary);
+}
+
+.session-note {
+    margin-bottom: 1rem;
+    font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .session-tabs::before,
+    .session-tabs::after {
+        transition: none;
+    }
+}
+
 /* two columns from 900px: content + sidebar */
 .cp-layout {
     display: grid;
@@ -4608,6 +4903,26 @@ button.text-accent:focus-visible {
     color: var(--text-light-secondary);
 }
 
+/* a course assisted in more than one semester: a dot before each, in the 1rem gap at its left. At the
+   start of a line the dot falls outside the box and is cut off, so only dots between two semesters show */
+.ta-card-terms {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    overflow: hidden;
+}
+
+.ta-card-terms .ta-card-term {
+    margin-left: -1rem;
+}
+
+.ta-card-terms .ta-card-term::before {
+    content: '·';
+    display: inline-block;
+    width: 1rem;
+    text-align: center;
+}
+
 /* "View Details" is a button linking to the course page; the rest of the card opens the popup */
 .ta-card-more {
     display: inline-flex;
@@ -4785,14 +5100,27 @@ button.text-accent:focus-visible {
     }
 }
 
+/* chips centred like the page title, the count under them, or right beside them where there is room. The
+   chips stay centred by themselves: the count's text changes length with the filter and would push them */
 .course-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     align-items: center;
-    justify-content: space-between;
+    justify-items: center;
     gap: 0.75rem 1rem;
-    margin-top: 0;
-    padding: 0 0.25rem;
+}
+
+@media (min-width: 768px) {
+    .course-filter-bar {
+        grid-template-columns: 1fr auto 1fr;
+    }
+
+    .course-filter-chips {
+        grid-column: 2;
+    }
+
+    .course-filter-status {
+        justify-self: start;
+    }
 }
 
 .course-filter-field:not([hidden]) + .course-filter-bar {
@@ -4802,6 +5130,7 @@ button.text-accent:focus-visible {
 .course-filter-chips {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem;
 }
 
@@ -5034,7 +5363,6 @@ mark.course-hit {
     color: #0f172a;
 }
 
-/* phones: chips and the count each get their own line, centred */
 @media (max-width: 480px) {
     .course-filter-field {
         height: 3rem;
@@ -5044,14 +5372,6 @@ mark.course-hit {
     #course-filter-input {
         padding: 0 0.6rem;
         font-size: 1rem;   /* stays 16px so iOS does not zoom in */
-    }
-
-    .course-filter-bar {
-        flex-direction: column;
-    }
-
-    .course-filter-chips {
-        justify-content: center;
     }
 }
 
@@ -5640,7 +5960,7 @@ html.search-open {
        scroll the panel itself (which would jolt the input up while the height is still growing) */
     overflow: clip;
     border: 1px solid var(--border-light);
-    border-radius: 1rem;
+    border-radius: 1.75rem;   /* half the empty box's height: a full round bar that keeps its corners as results open */
     background: var(--bg-light-secondary);
     color: var(--text-light-primary);
     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
@@ -5660,7 +5980,7 @@ html.search-open {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.875rem 1rem;
+    padding: 0.875rem 1.25rem;
 }
 
 /* status line + results; hidden while the box is empty, so it is only the input */
@@ -5718,7 +6038,7 @@ html.search-open {
 @media (max-width: 480px) {
     .search-field {
         gap: 0.625rem;
-        padding: 0.875rem;
+        padding: 0.875rem 1rem;
     }
 
     #search-input {
@@ -5728,6 +6048,10 @@ html.search-open {
 
 /* below the narrowest iPhone (375px) the zoom issue does not apply, so the text can shrink a touch */
 @media (max-width: 374px) {
+    .search-field {
+        padding-inline: 0.875rem;
+    }
+
     #search-input {
         font-size: 0.9375rem;
     }
@@ -5768,7 +6092,7 @@ html.search-open {
     gap: 0.875rem;
     padding: 0.625rem 0.75rem;
     border: 1px solid transparent;
-    border-radius: 0.75rem;
+    border-radius: 1.25rem;   /* follows the panel's corner, 0.5rem further in */
     color: inherit;
     text-decoration: none;
     transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -5915,7 +6239,7 @@ html.search-open {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 1.25rem;
     border-top: 1px solid var(--border-light);
     background: var(--bg-light-primary);
     font-size: 0.75rem;

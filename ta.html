@@ -298,8 +298,8 @@
                         </button>
                     </div>
                     <div class="course-filter-bar">
-                        <!-- one chip per semester, built from the cards -->
-                        <div class="course-filter-chips" role="group" aria-label="Filter by semester"></div>
+                        <!-- one chip per year, built from the cards -->
+                        <div class="course-filter-chips" role="group" aria-label="Filter by year"></div>
                         <p id="course-filter-status" class="course-filter-status" aria-live="polite"></p>
                     </div>
                 </div>
@@ -309,8 +309,27 @@
                     Course cards, newest first. Title + course code on top, instructor below, and a footer
                     strip with the semester and "View Details" (.ta-card in style.css). data-course picks
                     the details shown in the popup (courseData in js/main.js); the search reads the
-                    .ta-card-title / -code / -instructor / -term parts.
+                    .ta-card-title / -code / -instructor / -term parts. A course assisted in more than one
+                    semester lists them in .ta-card-terms, newest first (and in courseData, for the popup's tabs).
                     -->
+                    <div class="course-card ta-card border rounded-2xl cursor-pointer"
+                        data-course="aicps">
+                        <div class="ta-card-body">
+                            <div class="ta-card-head">
+                                <h3 class="ta-card-title themed-text-primary">AI for Cyber Physical Systems</h3>
+                                <span class="ta-card-code">AI61006</span>
+                            </div>
+                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://prabhatkmishra.github.io" target="_blank"
+                                    class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
+                        </div>
+                        <div class="ta-card-foot">
+                            <div class="ta-card-terms">
+                                <span class="ta-card-term">Spring 2027</span>
+                                <span class="ta-card-term">Spring 2026</span>
+                            </div>
+                            <a class="ta-card-more" href="aicps.html">View Details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                    </div>
                     <div class="course-card ta-card border rounded-2xl cursor-pointer"
                         data-course="rl">
                         <div class="ta-card-body">
@@ -318,7 +337,7 @@
                                 <h3 class="ta-card-title themed-text-primary">Reinforcement Learning</h3>
                                 <span class="ta-card-code">AI31201</span>
                             </div>
-                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://rhpilab.in/people.html" target="_blank"
+                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://prabhatkmishra.github.io" target="_blank"
                                     class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
                         </div>
                         <div class="ta-card-foot">
@@ -333,27 +352,12 @@
                                 <h3 class="ta-card-title themed-text-primary">AI for Robot Autonomy</h3>
                                 <span class="ta-card-code">AI60209</span>
                             </div>
-                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://rhpilab.in/people.html" target="_blank"
+                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://prabhatkmishra.github.io" target="_blank"
                                     class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
                         </div>
                         <div class="ta-card-foot">
                             <span class="ta-card-term">Autumn 2026</span>
                             <a class="ta-card-more" href="robot.html">View Details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                        </div>
-                    </div>
-                    <div class="course-card ta-card border rounded-2xl cursor-pointer"
-                        data-course="aicps">
-                        <div class="ta-card-body">
-                            <div class="ta-card-head">
-                                <h3 class="ta-card-title themed-text-primary">AI for Cyber Physical Systems</h3>
-                                <span class="ta-card-code">AI61006</span>
-                            </div>
-                            <p class="ta-card-instructor themed-text-secondary"><i class="fa-regular fa-user card-instructor-icon" title="Instructor" aria-hidden="true"></i><span class="visually-hidden">Instructor: </span><a href="https://rhpilab.in/people.html" target="_blank"
-                                    class="text-accent font-medium hover:underline">Prof. Prabhat Kumar Mishra</a></p>
-                        </div>
-                        <div class="ta-card-foot">
-                            <span class="ta-card-term">Spring 2026</span>
-                            <a class="ta-card-more" href="aicps.html">View Details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                     </div>
                     <div class="course-card ta-card border rounded-2xl cursor-pointer"
@@ -392,7 +396,10 @@
                     class="modal-close themed-text-secondary"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
             </div>
             <h3 id="modal-title" class="text-2xl font-bold themed-text-primary mb-4">Course Name</h3>
+            <!-- one tab per semester, for a course assisted more than once (filled by js/main.js) -->
+            <div id="modal-sessions" class="session-tabs" role="tablist" aria-label="Semester" hidden></div>
             <div id="modal-body" class="themed-text-secondary">
+                <p id="modal-session-note" class="session-note" aria-live="polite" hidden></p>
                 <p class="mb-3">A brief overview of the key topics covered in the course:</p>
                 <ul id="modal-topics" class="list-disc list-inside space-y-2 mb-6" style="padding-left: 20px;">
                     <!-- Topics will be injected here -->
