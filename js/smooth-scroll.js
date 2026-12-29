@@ -44,6 +44,9 @@
             const layer = target.closest('body > *');
             offset -= (layer && parseFloat(getComputedStyle(layer).translate.split(' ')[1])) || 0;
         }
+        // the photo story on photography.html is passed as one screen, not photo by photo (photography.js)
+        const top = isElement ? target.getBoundingClientRect().top + window.scrollY + offset : target;
+        if (window.sitePassStory && window.sitePassStory(Math.min(lenis.limit, Math.max(0, top)))) return;
         lenis.scrollTo(target, { offset, duration: 1.2 });
     };
 

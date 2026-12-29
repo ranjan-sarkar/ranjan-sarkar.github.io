@@ -647,6 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ease = (t) => t * t * (3 - 2 * t);
         let shown = -1;
         let storyFrame = 0;
+        let glide = null;   // the running move: { photo or passing, progress, frame }
 
         // the caption, counter and glow for photo n
         const showCaption = (n) => {
@@ -665,23 +666,27 @@ document.addEventListener('DOMContentLoaded', () => {
             shown = n;
         };
 
+        // pin just under the header (its height changes when it turns compact)
+        const pinTop = () => Math.round(header ? header.getBoundingClientRect().bottom : 0);
+
         const updateStory = () => {
             storyFrame = 0;
-            // pin just under the header (its height changes when it turns compact)
-            const top = Math.round(header ? header.getBoundingClientRect().bottom : 0);
-            if (Math.abs(parseFloat(story.style.getPropertyValue('--story-top') || '0') - top) > 1) {
-                story.style.setProperty('--story-top', `${Math.max(0, top)}px`);
+            const top = pinTop();
+            // while the phone menu slides the page, the header sits lower than where it pins
+            const pin = top - (header && parseFloat(getComputedStyle(header).translate.split(' ')[1]) || 0);
+            if (Math.abs(parseFloat(story.style.getPropertyValue('--story-top') || '0') - pin) > 1) {
+                story.style.setProperty('--story-top', `${Math.max(0, pin)}px`);
             }
+            if (glide && glide.passing) return;   // passed as one screen: the photo stays as it is
             const travel = story.offsetHeight - sticky.offsetHeight;
             const progress = travel > 0 ? clamp01((top - story.getBoundingClientRect().top) / travel) : 0;
             const pos = progress * (count - 1);
 
-            // how far each photo is in: its wipe runs over the middle of its step, with a short
-            // hold on each photo before the next one starts
+            // how far each photo is in (the ends are cut a little, so a resting photo is fully in)
             const r = storySlides.map((_, i) => {
                 if (i === 0) return 1;
                 if (reduceMotion.matches) return pos >= i - 0.5 ? 1 : 0;
-                return ease(clamp01((pos - (i - 1) - 0.15) / 0.7));
+                return clamp01((pos - (i - 1) - 0.02) / 0.96);
             });
             storySlides.forEach((slide, i) => {
                 slide.style.setProperty('--r', r[i].toFixed(4));
@@ -696,6 +701,269 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('scroll', queueStory, { passive: true });
         window.addEventListener('resize', queueStory);
         updateStory();
+
+        // --- One gesture, one photo ---
+        // While the story is pinned, a scroll gesture moves it by exactly one photo and the rest of that
+        // gesture does nothing; the next gesture moves it again. A finger wipes the photo in directly
+        // and letting go finishes (or undoes) it; the wheel, trackpad and keys glide to it. Scrolling in
+        // from outside stops at the first (or last) photo, and past either end the page scrolls on.
+        // The scroll position still drives everything, so the scrollbar works too. Longer trips (links,
+        // Home / End, back to top) slide past the story as if it were one screen tall.
+        const GLIDE_MS = 800;
+        const NEXT_FROM = 0.6;        // how far a glide must be before a new gesture counts
+        const GESTURE_GAP_MS = 200;   // wheel events closer together than this are one gesture
+        const last = count - 1;
+        const settleEase = (t) => 1 - (1 - t) ** 3;            // carries on at the speed of the finger
+        const stepEase = (t) => ease(1 - (1 - t) ** 2);        // starts softly but soon, lands gently
+        const jumpTo = (y) => window.scrollTo({ top: y, behavior: 'instant' });
+        const pageHeld = () => document.documentElement.matches('.modal-open, .search-open, .photo-lightbox-open, .menu-open');
+        const elsewhere = (target) => target instanceof Element && target.closest('dialog, header, [data-lenis-prevent]');
+
+        const stopGlide = () => {
+            if (glide) cancelAnimationFrame(glide.frame);
+            glide = null;
+            queueStory();
+            // the smooth page scrolling lets go too
+            if (window.siteLenis) window.siteLenis.scrollTo(window.scrollY, { immediate: true });
+        };
+
+        // where the story is: the scroll positions of its first and last photo, and the photo in front
+        const place = () => {
+            const y = window.scrollY;
+            const start = y + story.getBoundingClientRect().top - pinTop();
+            const step = (story.offsetHeight - sticky.offsetHeight) / last;
+            const end = start + step * last;
+            return {
+                y, start, step, end,
+                pinned: step > 0 && y >= start - 2 && y <= end + 2,
+                between: step > 0 && y > start + 2 && y < end - 2,
+                photo: glide && !glide.passing ? glide.photo : Math.min(last, Math.max(0, Math.round((y - start) / step))),
+            };
+        };
+
+        // move the page for a while: path(t) is the scroll position at t (0 to 1)
+        const run = (duration, path, move) => {
+            const begun = performance.now();
+            const tick = (now) => {
+                // a link or button has started a page scroll of its own: let that one through
+                if (window.siteLenis && window.siteLenis.isScrolling === 'smooth') { stopRun(); return; }
+                move.progress = clamp01((now - begun) / duration);
+                jumpTo(path(move.progress));
+                if (move.progress < 1) move.frame = requestAnimationFrame(tick);
+                else stopRun();
+            };
+            const stopRun = () => { glide = null; queueStory(); };
+            glide = Object.assign(move, { progress: 0, frame: requestAnimationFrame(tick) });
+        };
+
+        const glideTo = (photo, duration, curve) => {
+            stopGlide();
+            const { y, start, step } = place();
+            const distance = start + photo * step - y;
+            if (reduceMotion.matches || Math.abs(distance) < 1) {
+                jumpTo(y + distance);
+                return;
+            }
+            run(duration, (t) => y + distance * curve(t), { photo });
+        };
+
+        // A trip to a place on the other side of the story (called by siteScrollTo, smooth-scroll.js).
+        // The pinned stretch looks the same from its start to its end while the photo is held still, so
+        // it is left out of the way there: the story slides past once, like any other section.
+        window.sitePassStory = (to) => {
+            const { y: from, start, end, step } = place();
+            const crosses = step > 0 && Math.min(from, to) < end - 2 && Math.max(from, to) > start + 2;
+            if (!crosses || (to > start + 2 && to < end - 2)) return false;
+            stopGlide();
+            const down = to > from;
+            // measured afresh each time: the header turns compact on the way
+            const path = (t) => {
+                if (t === 1) return to;
+                const at = place();
+                const stretch = at.end - at.start;
+                const without = (y) => (y <= at.start ? y : Math.max(at.start, y - stretch));
+                const y = without(from) + (without(to) - without(from)) * stepEase(t);
+                return (down ? y >= at.start : y > at.start) ? y + stretch : y;
+            };
+            const distance = Math.abs(to - from) - (end - start);
+            run(Math.min(1800, Math.max(1000, 900 + distance * 0.15)), path, { passing: true });
+            return true;
+        };
+
+        // Wheel and trackpad. A gesture ends with a pause, a change of direction, or (a trackpad still
+        // coasting from the last swipe) a clear new push. It is 'new' until used, then 'spent' (does
+        // nothing more) or 'free' (scrolls the page).
+        const wheel = { state: 'new', time: -Infinity, dir: 0, peak: 0, low: 0, sum: 0 };
+        window.addEventListener('wheel', (event) => {
+            if (event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)
+                || pageHeld() || elsewhere(event.target)) return;
+            const size = Math.abs(event.deltaY) * [1, 100 / 6, window.innerHeight][event.deltaMode];
+            const dir = Math.sign(event.deltaY);
+            const pushed = wheel.low < Math.min(30, wheel.peak * 0.4) && size > wheel.low * 3 + 12;
+            if (event.timeStamp - wheel.time > GESTURE_GAP_MS || (dir !== wheel.dir && size >= 4) || pushed) {
+                Object.assign(wheel, { state: 'new', dir, peak: size, low: size, sum: 0 });
+            } else if (size > wheel.peak) {
+                wheel.peak = wheel.low = size;
+            } else {
+                wheel.low = Math.min(wheel.low, size);
+            }
+            wheel.time = event.timeStamp;
+            if (glide && glide.passing && wheel.state === 'new') stopGlide();   // the visitor takes over
+
+            // keep the event from the page and from the smooth page scrolling
+            const take = () => { event.preventDefault(); event.stopPropagation(); };
+            if (glide && (wheel.state !== 'new' || glide.progress < NEXT_FROM)) wheel.state = 'spent';
+            if (wheel.state === 'spent') { take(); return; }
+
+            const at = place();
+            const next = at.photo + wheel.dir;
+            if (at.pinned && wheel.state === 'new') {
+                if (next < 0 || next > last) {   // past either end: the page scrolls on
+                    if (glide) {
+                        jumpTo(at.start + at.photo * at.step);
+                        stopGlide();
+                    }
+                    wheel.state = 'free';
+                    return;
+                }
+                take();
+                wheel.sum += size;
+                if (wheel.sum < 6) return;   // a finger resting on a trackpad
+                wheel.state = 'spent';
+                glideTo(next, GLIDE_MS, stepEase);
+                return;
+            }
+            // coming in from outside: stop at the first or last photo
+            wheel.state = 'free';
+            const from = window.siteLenis ? window.siteLenis.targetScroll : at.y;
+            const entering = at.step > 0 && (wheel.dir > 0
+                ? from < at.start && from + size >= at.start
+                : from > at.end && from - size <= at.end);
+            if (!entering && !at.between) return;
+            take();
+            wheel.state = 'spent';
+            glideTo(at.between ? at.photo : wheel.dir > 0 ? 0 : last, 450, settleEase);
+        }, { capture: true, passive: false });
+
+        // Keys: one press, one photo
+        document.addEventListener('keydown', (event) => {
+            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || pageHeld()) return;
+            const target = event.target instanceof Element ? event.target : document.body;
+            if (target.closest('input, textarea, select, dialog, [contenteditable="true"]')) return;
+            const space = event.key === ' ';
+            if (space && target.closest('button, a, [role="button"]')) return;
+            if ((event.key === 'End' || event.key === 'Home') && !event.shiftKey && window.siteScrollTo) {
+                event.preventDefault();
+                const bottom = document.documentElement.scrollHeight - window.innerHeight;
+                if (!event.repeat) window.siteScrollTo(event.key === 'End' ? bottom : 0);
+                return;
+            }
+            const forward = event.key === 'ArrowDown' || event.key === 'PageDown' || (space && !event.shiftKey);
+            if (!forward && !space && event.key !== 'ArrowUp' && event.key !== 'PageUp') return;
+            if (glide && glide.passing) stopGlide();
+            const at = place();
+            const next = at.photo + (forward ? 1 : -1);
+            if (!at.pinned || next < 0 || next > last) return;
+            event.preventDefault();
+            if (event.repeat || (glide && glide.progress < NEXT_FROM)) return;
+            glideTo(next, GLIDE_MS, stepEase);
+        });
+
+        // Touch
+        let fingers = 0;
+        let swipe = null;         // the finger on the page: { x, y, mode: undecided / drag / native, ... }
+        let coasting = false;     // the browser itself is scrolling the page from a swipe
+        let lastY = window.scrollY;
+        let restTimer = 0;
+
+        // the page came to rest between two photos (the scrollbar, a link, a turned phone): finish the move
+        const rest = () => {
+            if (fingers) return;
+            coasting = false;
+            if (glide || pageHeld() || (window.siteLenis && window.siteLenis.isScrolling === 'smooth')) return;
+            const at = place();
+            if (at.between && Math.abs(at.start + at.photo * at.step - at.y) > 1) glideTo(at.photo, 450, settleEase);
+        };
+        const restSoon = () => {
+            clearTimeout(restTimer);
+            restTimer = setTimeout(rest, 180);
+        };
+
+        // A swipe can only be stopped by making the page unscrollable: until the finger is up, and for a
+        // moment so that its momentum is gone
+        let letGoTimer = 0;
+        const letGo = () => {
+            clearTimeout(letGoTimer);
+            letGoTimer = setTimeout(() => { if (!fingers) document.documentElement.style.overflow = ''; }, 150);
+        };
+        window.addEventListener('scroll', () => {
+            const at = place();
+            const edge = lastY <= at.start + 2 ? 0 : lastY >= at.end - 2 ? last : null;
+            if (coasting && !glide && at.between && edge !== null) {
+                coasting = false;
+                document.documentElement.style.overflow = 'hidden';
+                jumpTo(at.start + edge * at.step);
+                letGo();
+            }
+            lastY = window.scrollY;
+            restSoon();
+        }, { passive: true });
+        window.addEventListener('resize', restSoon);
+
+        window.addEventListener('touchstart', (event) => {
+            fingers = event.touches.length;
+            coasting = false;
+            if (glide && glide.passing) stopGlide();   // a finger down stops the page, as it stops any scroll
+            const { clientX: x, clientY: y } = event.touches[0];
+            swipe = fingers > 1 || pageHeld() || elsewhere(event.target) ? null : { x, y, mode: 'undecided' };
+        }, { capture: true, passive: true });
+
+        window.addEventListener('touchmove', (event) => {
+            if (!swipe) return;
+            const { clientX, clientY } = event.touches[0];
+            if (swipe.mode === 'undecided') {
+                const dx = clientX - swipe.x;
+                const dy = clientY - swipe.y;
+                if (!dx && !dy) return;
+                const at = place();
+                const next = at.photo + (dy < 0 ? 1 : -1);
+                const ours = at.pinned && event.cancelable && event.touches.length === 1
+                    && Math.abs(dy) >= Math.abs(dx) && next >= 0 && next <= last;
+                swipe.mode = ours ? 'drag' : 'native';
+                if (ours) {
+                    stopGlide();
+                    Object.assign(swipe, at, { from: (at.y - at.start) / at.step, fromY: swipe.y, time: event.timeStamp, speed: 0 });
+                    swipe.y = clientY;
+                }
+            }
+            if (swipe.mode === 'native') { coasting = true; return; }
+            event.preventDefault();
+            event.stopPropagation();
+            // the edge of the new photo stays under the finger, and stops once the photo is in
+            const moved = swipe.from + (swipe.fromY - clientY) / frames.clientHeight;
+            swipe.at = Math.min(last, swipe.photo + 1, Math.max(0, swipe.photo - 1, moved));
+            if (event.timeStamp > swipe.time) swipe.speed = (swipe.y - clientY) / (event.timeStamp - swipe.time);   // px per ms
+            swipe.y = clientY;
+            swipe.time = event.timeStamp;
+            jumpTo(swipe.start + swipe.at * swipe.step);
+        }, { capture: true, passive: false });
+
+        const endSwipe = (event) => {
+            fingers = event.touches.length;
+            const done = swipe;
+            swipe = null;
+            if (!fingers && document.documentElement.style.overflow) letGo();
+            if (!done || done.mode !== 'drag') { restSoon(); return; }
+            event.stopPropagation();
+            const moved = done.at - done.from;   // by this swipe alone: the last photo may still be gliding in
+            const speed = event.timeStamp - done.time < 80 ? done.speed : 0;   // held still before letting go
+            // a flick decides by its direction, a slow drag by how far it got
+            const onward = Math.abs(speed) > 0.3 ? speed * moved > 0 : Math.abs(moved) >= 0.15;
+            const photo = done.photo + (onward ? Math.sign(moved) : 0);
+            glideTo(photo, 260 + 340 * Math.min(1, Math.abs(photo - done.at)), settleEase);
+        };
+        window.addEventListener('touchend', endSwipe, { capture: true });
+        window.addEventListener('touchcancel', endSwipe, { capture: true });
 
         // the stage opens the current photo in the viewer (click, or Enter / Space when focused)
         const openCurrent = () => {
