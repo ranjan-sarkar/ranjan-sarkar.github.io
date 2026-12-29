@@ -4205,10 +4205,11 @@ button.text-accent:focus-visible {
     font-size: 1.125rem;
 }
 
-/* Semester tabs, for a course assisted in more than one semester: one per semester, newest first, with an
-   accent thumb that slides to the chosen one (--count and --active come from js/main.js). They sit on the
-   separator under the course title, in place of its accent bar, and under the title in the TA popup.
-   A pale copy of the thumb (::after) follows it more slowly and shows only on the way, as its wake. */
+/* Semester tabs, for a course assisted in more than one semester: one per semester, newest first. They sit on
+   the separator under the course title, in place of its accent bar, and under the title in the TA popup.
+   One accent box marks the chosen tab. On the way to another tab it moves like a drop of water: meanwhile
+   (.is-flowing) it is ::before, cut to the outline that js/main.js draws (--drop), and the tab has no colour
+   of its own; the drop comes to rest in the tab's exact shape. */
 .session-tabs {
     position: relative;
     z-index: 1;
@@ -4228,24 +4229,12 @@ button.text-accent:focus-visible {
     display: none;
 }
 
-.session-tabs::before,
-.session-tabs::after {
+.session-tabs.is-flowing::before {
     content: '';
     position: absolute;
-    top: 0.25rem;
-    bottom: 0.25rem;
-    left: 0.25rem;
-    width: calc((100% - 0.5rem) / var(--count, 2));
-    border-radius: 999px;
+    inset: 0;
     background-color: var(--accent-light);
-    transform: translateX(calc(100% * var(--active, 0)));
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.session-tabs::after {
-    z-index: -1;
-    opacity: 0.35;
-    transition-duration: 0.9s;
+    clip-path: var(--drop);
 }
 
 .session-tabs [role="tab"] {
@@ -4265,6 +4254,7 @@ button.text-accent:focus-visible {
 }
 
 .session-tabs [role="tab"][aria-selected="true"] {
+    background-color: var(--accent-light);
     color: #ffffff;
 }
 
@@ -4279,8 +4269,7 @@ button.text-accent:focus-visible {
     box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.7);
 }
 
-.dark .session-tabs::before,
-.dark .session-tabs::after {
+.dark .session-tabs.is-flowing::before {
     background-color: var(--accent-dark);
 }
 
@@ -4293,7 +4282,12 @@ button.text-accent:focus-visible {
 }
 
 .dark .session-tabs [role="tab"][aria-selected="true"] {
+    background-color: var(--accent-dark);
     color: #0f172a;
+}
+
+.session-tabs.is-flowing [role="tab"][aria-selected="true"] {
+    background-color: transparent;
 }
 
 .dark .session-tabs [role="tab"]:focus-visible {
@@ -4323,13 +4317,6 @@ button.text-accent:focus-visible {
 .session-note {
     margin-bottom: 1rem;
     font-weight: 500;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .session-tabs::before,
-    .session-tabs::after {
-        transition: none;
-    }
 }
 
 /* two columns from 900px: content + sidebar */

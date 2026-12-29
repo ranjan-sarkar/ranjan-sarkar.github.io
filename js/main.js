@@ -1374,16 +1374,92 @@ const markMatches = (text, pattern, className = '') => {
     // .session-tabs in style.css: on the course page and in the TA popup. A click or the arrow keys choose
     // a tab; onSelect gets its place in the row and whether the visitor chose it. Returns a function that
     // chooses one from code.
+    // The accent box flows to the chosen tab like a drop of water. Its two ends hang on springs: the front one
+    // sets off first and pulls the drop long, the back one follows and runs into it. The waist, on a loose
+    // spring of its own, gets thin while the drop is long and swells when it is pressed together, and
+    // wobbles until it lies still. Then the tab's own background takes over, in the same shape (style.css).
+    const liquidBox = (list) => {
+        const STEP = 1 / 240;   // seconds
+        let ends = null;        // while it moves: [left, right], each { x, v, size }
+        let waist = null;       // its height, 1 at rest
+        let goal = null;
+        let front = 0;          // the end that leads: 0 left, 1 right
+        let last = 0;
+        const pull = (part, to, stiffness, damping) => {
+            part.v += ((to - part.x) * stiffness - part.v * damping) * STEP;
+            part.x += part.v * STEP;
+        };
+        const edges = (tab) => [tab.offsetLeft, tab.offsetLeft + tab.offsetWidth];
+        const draw = (now) => {
+            const width = goal[1] - goal[0];
+            const stretch = () => (ends[1].x - ends[0].x) / width;
+            last = Math.max(last, now - 50);   // a hidden tab or a slow frame: carry on, don't catch up
+            for (; last + STEP * 1000 <= now; last += STEP * 1000) {
+                const long = Math.max(stretch() - 1, 0);
+                ends.forEach((end, i) => {
+                    if (i === front) pull(end, goal[i], 400, 27);
+                    else pull(end, goal[i], 110, 12.5);
+                    // the back end shrinks as it is pulled along
+                    end.size += (Math.max(1 - (i === front ? 0.12 : 0.6) * long, 0.4) - end.size) * 0.15;
+                });
+                pull(waist, stretch() > 1 ? 1 - 0.95 * (stretch() - 1) : 1 + 1.1 * (1 - stretch()), 650, 10);
+            }
+            const still = [...ends.map(({ x, v }, i) => [x - goal[i], v]), [(waist.x - 1) * 20, waist.v * 20]]
+                .every(([off, speed]) => Math.abs(off) < 0.15 && Math.abs(speed) < 3);
+            if (still) {
+                ends = null;
+                list.classList.remove('is-flowing');
+                list.style.removeProperty('--drop');
+                return;
+            }
+            const middle = list.clientHeight / 2;
+            const full = list.children[0].offsetHeight / 2;
+            const room = middle - 1;   // the drop stays inside the tabs' frame
+            // half the height at the two ends and at the waist
+            const heights = ends.map(({ size }) => full * size);
+            const thin = Math.min(full * Math.max(waist.x, 0.25), room);
+            const from = Math.max(ends[0].x, 1) + heights[0];
+            const to = Math.min(ends[1].x, list.clientWidth - 1) - heights[1];
+            const centre = (from + to) / 2;
+            const bend = (centre - from) / 2;
+            const side = (sign) => [middle - sign * heights[0], middle - sign * thin, middle - sign * heights[1]];
+            const [a, b, c] = side(1);
+            const [d, e, f] = side(-1);
+            list.style.setProperty('--drop', `path("M${[
+                `${from} ${a}`,
+                `C${from + bend} ${a} ${centre - bend} ${b} ${centre} ${b}`,
+                `C${centre + bend} ${b} ${to - bend} ${c} ${to} ${c}`,
+                `A${heights[1]} ${heights[1]} 0 0 1 ${to} ${f}`,
+                `C${to - bend} ${f} ${centre + bend} ${e} ${centre} ${e}`,
+                `C${centre - bend} ${e} ${from + bend} ${d} ${from} ${d}`,
+                `A${heights[0]} ${heights[0]} 0 0 1 ${from} ${a}`,
+            ].join('')}Z")`);
+            requestAnimationFrame(draw);
+        };
+        return (old, tab) => {
+            goal = edges(tab);
+            if (prefersReducedMotion || goal[0] === goal[1]) return;   // or the tabs are not on screen
+            front = tab.offsetLeft > old.offsetLeft ? 1 : 0;
+            if (ends) return;   // still on its way: it turns to the new goal from where it is
+            ends = edges(old).map((x) => ({ x, v: 0, size: 1 }));
+            waist = { x: 1, v: 0 };
+            last = performance.now();
+            list.classList.add('is-flowing');
+            draw(last);
+        };
+    };
+
     const sessionHash = (term) => term.trim().toLowerCase().replace(/\s+/g, '-');   // "Spring 2027" -> "spring-2027"
     const sessionTabs = (list, onSelect) => {
+        const flow = liquidBox(list);
         const select = (index, chosen = false) => {
             const tabs = [...list.children];
+            const old = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+            if (old && old !== tabs[index]) flow(old, tabs[index]);
             tabs.forEach((tab, i) => {
                 tab.setAttribute('aria-selected', String(i === index));
                 tab.tabIndex = i === index ? 0 : -1;
             });
-            list.style.setProperty('--count', tabs.length);
-            list.style.setProperty('--active', index);
             onSelect(index, chosen);
         };
         list.addEventListener('click', (event) => {
@@ -1603,7 +1679,7 @@ const markMatches = (text, pattern, className = '') => {
     // Filters the course cards as you type. A card is matched on its semester and year, code, name,
     // short name (RL, AICPS...), instructor and, from courseData, its topics; every word typed must
     // match somewhere. The year chips narrow the list further. Matching words are highlighted,
-    // a card found only through a topic shows that topic, and the remaining cards glide into place.
+    // a card found only through a topic shows that topic, and the cards that change place fade in.
     // Enter opens the card when only one is left; Esc clears. The search is kept in the address bar
     // (?course=...&year=...) so a filtered list can be shared.
     const courseFilterInput = document.getElementById('course-filter-input');
@@ -1618,7 +1694,6 @@ const markMatches = (text, pattern, className = '') => {
 
         const escapeText = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
         const IGNORED = new Set(['prof', 'professor', 'dr', 'course', 'courses']);
-        const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
         const courses = [...courseGrid.querySelectorAll('.course-card')].map((card) => {
             const info = courseData[card.dataset.course] || {};
@@ -1669,9 +1744,9 @@ const markMatches = (text, pattern, className = '') => {
             const queryTerms = queryTermsOf(query);
             const pattern = queryTerms.length ? matchPattern(queryTerms) : null;
 
-            // where each card is on screen now (mid-animation too), so the move starts from there
-            const before = new Map(courses.filter((c) => !c.card.hidden).map((c) => [c.card, c.card.getBoundingClientRect()]));
-            courses.forEach((c) => c.animation?.cancel());
+            // where each card sits in the grid now, to tell which ones change place
+            const spot = ({ card }) => (card.hidden ? '' : `${card.offsetLeft},${card.offsetTop}`);
+            const before = courses.map(spot);
 
             let shown = 0;
             courses.forEach((course) => {
@@ -1734,31 +1809,15 @@ const markMatches = (text, pattern, className = '') => {
             if (!animate || prefersReducedMotion) {
                 return;
             }
-            // cards that stay slide from their old spot; cards that come back fade up one by one
-            let entering = 0;
-            courses.forEach((course) => {
-                if (course.card.hidden) {
-                    return;
-                }
-                const from = before.get(course.card);
-                if (from) {
-                    const to = course.card.getBoundingClientRect();
-                    const dx = from.left - to.left;
-                    const dy = from.top - to.top;
-                    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-                        course.animation = course.card.animate(
-                            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-                            { duration: 450, easing: EASE });
-                    }
-                } else {
-                    course.animation = course.card.animate(
-                        [{ opacity: 0, transform: 'translateY(14px) scale(0.97)' }, { opacity: 1, transform: 'none' }],
-                        { duration: 420, delay: Math.min(entering++, 4) * 50, easing: EASE, fill: 'backwards' });
+            // cards that are new or in a new place fade in where they are; the rest stay still
+            const fade = (el) => el.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
+            courses.forEach((course, i) => {
+                if (!course.card.hidden && spot(course) !== before[i]) {
+                    fade(course.card);
                 }
             });
             if (!shown) {
-                emptyState.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
-                    { duration: 350, easing: EASE });
+                fade(emptyState);
             }
         };
 
