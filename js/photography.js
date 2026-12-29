@@ -309,6 +309,27 @@ document.addEventListener('DOMContentLoaded', () => {
         updateFan();
     }
 
+    // --- Doodles drawn again ---
+    // While one of these is on screen it fades away every few seconds and draws itself anew (.visible starts
+    // the pen, see "Doodles" in style.css). A timer, not an endless animation, so nothing runs in between.
+    const REDRAW_MS = 10000;
+    const ERASE_MS = 400;   // the fade of .is-erased
+    const redraw = (doodle) => {
+        if (document.hidden || reduceMotion.matches || document.documentElement.classList.contains('perf-lite')) return;
+        doodle.classList.add('is-erased');
+        setTimeout(() => {
+            doodle.classList.remove('visible', 'is-erased');
+            doodle.getBoundingClientRect();   // the strokes are gone before they start again
+            doodle.classList.add('visible');
+        }, ERASE_MS);
+    };
+    const redrawTimers = new Map();
+    const doodlesOnScreen = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+        clearInterval(redrawTimers.get(target));
+        if (isIntersecting) redrawTimers.set(target, setInterval(redraw, REDRAW_MS, target));
+    }), { threshold: 0.4 });
+    document.querySelectorAll('.doodle-camera, .doodle-places, .doodle-plane').forEach((doodle) => doodlesOnScreen.observe(doodle));
+
     // --- Viewer ---
     // Prev / next walk through the gallery photos currently shown by the filter. Beside the photo
     // (under it on phones) a list of all those photos shows where you are and jumps to any of them;

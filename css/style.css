@@ -2334,9 +2334,10 @@ html.lenis body {
     }
 }
 
-/* the page behind an open popup stays put (main.js adds the class); the gutter keeps the
+/* the page behind an open popup or the search box stays put (main.js adds the class); the gutter keeps the
    scrollbar's width reserved so the page does not shift sideways when it is hidden */
-html.modal-open {
+html.modal-open,
+html.search-open {
     overflow: hidden;
     scrollbar-gutter: stable;
 }
@@ -5856,10 +5857,6 @@ footer.footer-reveal.is-revealed .footer-bottom::before { transition-delay: 0.27
 }
 
 /* ---------- Site search (dialog built by main.js) ---------- */
-html.search-open {
-    overflow: hidden;
-}
-
 /* Header button: soft accent glow, and the magnifier tilts a little on hover.
    The glow shows on mouse hover (not on touch screens, where a tap would leave it stuck on) and on
    keyboard focus, but not when focus is handed back after the search box closes (.focus-quiet). */
@@ -5933,17 +5930,14 @@ html.search-open {
     justify-content: center;
     align-items: flex-start;
     padding: 12vh 16px 16px;
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.6);   /* no blur: it would be redrawn over the whole screen on every frame of the fade */
     opacity: 0;
-    transition: opacity 0.15s ease-in;
+    transition: opacity 0.08s linear;   /* in and out; main.js waits for it before hiding the box */
     will-change: opacity;
 }
 
 .search-overlay.is-open {
     opacity: 1;
-    transition: opacity 0.2s ease-out;
 }
 
 .search-overlay[hidden] {
@@ -5965,16 +5959,13 @@ html.search-open {
     background: var(--bg-light-secondary);
     color: var(--text-light-primary);
     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
-    opacity: 0;
-    transform: translateY(-10px) scale(0.97);
-    transition: opacity 0.14s ease-in, transform 0.15s ease-in;
-    will-change: opacity, transform;
+    transform: translateY(-6px);   /* fades with the overlay */
+    transition: transform 0.08s ease-out;
+    will-change: transform;
 }
 
 .search-overlay.is-open .search-panel {
-    opacity: 1;
     transform: none;
-    transition: opacity 0.2s ease-out, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .search-field {
@@ -6189,12 +6180,11 @@ html.search-open {
 }
 
 .search-results .is-entering {
-    animation: search-result-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: var(--enter-delay, 0ms);
+    animation: search-result-in 0.12s ease-out both;
 }
 
 @keyframes search-result-in {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
 }
 
@@ -6202,7 +6192,7 @@ html.search-open {
 .search-message {
     padding: 2.25rem 1.5rem 2.5rem;
     text-align: center;
-    animation: search-result-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: search-result-in 0.12s ease-out both;
 }
 
 .search-message-icon {
@@ -6496,9 +6486,7 @@ footer .search-target {
     }
 
     .search-overlay,
-    .search-overlay.is-open,
     .search-panel,
-    .search-overlay.is-open .search-panel,
     #search-button,
     #search-button svg {
         transition: none;
@@ -6759,7 +6747,6 @@ footer .search-target {
    or fade an element, which even an old graphics chip does smoothly.
    ===================================================================== */
 .perf-lite .modal,
-.perf-lite .search-overlay,
 .perf-lite header .ta-dropdown-menu,
 .perf-lite .research-card,
 .perf-lite .ta-feature,
@@ -6793,10 +6780,6 @@ footer .search-target {
 
 .perf-lite .modal {
     background-color: rgba(15, 23, 42, 0.7);
-}
-
-.perf-lite .search-overlay {
-    background: rgba(15, 23, 42, 0.6);
 }
 
 .perf-lite .news-new-tag::before {
@@ -8912,6 +8895,13 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 .doodle.scroll-animate {
     opacity: 1;   /* the strokes appear, not the whole drawing */
     transform: none;
+    transition: none;
+}
+
+/* some fade away now and then and are drawn again ("Doodles drawn again" in js/photography.js) */
+.doodle.scroll-animate.is-erased {
+    opacity: 0;
+    transition: opacity 0.4s ease;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -8922,7 +8912,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     }
 
     html:not(.perf-lite) .doodle.visible path {
-        animation: doodle-draw var(--for) calc(var(--at) + 0.3s) ease-in-out forwards;
+        animation: doodle-draw calc(var(--for) * 0.8) calc(var(--at) * 0.8 + 0.2s) ease-in-out forwards;
     }
 }
 

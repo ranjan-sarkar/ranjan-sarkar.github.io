@@ -2572,7 +2572,7 @@ const markMatches = (text, pattern, className = '') => {
         const to = searchPanel.offsetHeight;
         if (from !== to && searchIsOpen && !prefersReducedMotion) {
             panelResize = searchPanel.animate([{ height: `${from}px` }, { height: `${to}px` }],
-                { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+                { duration: 100, easing: 'ease-out' });
         }
     };
 
@@ -2624,18 +2624,17 @@ const markMatches = (text, pattern, className = '') => {
             groups.get(result.page).push(result);
         });
 
-        // only results that were not already on screen fade in, one after another,
+        // only results that were not already on screen fade in,
         // so typing another letter does not make the whole list flicker
-        let entering = 0;
         let index = 0;
-        const enterAttrs = (isNew) => (isNew ? ` is-entering" style="--enter-delay: ${Math.min(entering++, 10) * 28}ms` : '');
+        const enterClass = (isNew) => (isNew ? ' is-entering' : '');
         const html = [...groups].map(([page, pageResults]) => {
             const isNotebook = page.scope === 'notebook';
             const groupIsNew = pageResults.some((result) => !shownResults.has(resultKey(result)));
             const items = pageResults.map((result) => `
                 <a id="search-result-${index++}" role="option" aria-selected="false" href="${result.href}"
                     ${isNotebook ? 'target="_blank" rel="noopener"' : ''}
-                    class="search-result is-${result.kind}${enterAttrs(!shownResults.has(resultKey(result)))}">
+                    class="search-result is-${result.kind}${enterClass(!shownResults.has(resultKey(result)))}">
                     <span class="search-result-icon">${RESULT_ICONS[result.kind]}</span>
                     <span class="search-result-body">
                         <span class="search-result-title">${result.title}</span>
@@ -2645,7 +2644,7 @@ const markMatches = (text, pattern, className = '') => {
                 </a>`).join('');
             return `
             <div class="search-group" role="group" aria-label="${escapeHtml(page.title)}${isNotebook ? ' (notebook)' : ''}">
-                <div class="search-group-label${enterAttrs(groupIsNew)}" aria-hidden="true">${escapeHtml(page.title)}${isNotebook ? '<span class="search-group-badge">Notebook</span>' : ''}</div>
+                <div class="search-group-label${enterClass(groupIsNew)}" aria-hidden="true">${escapeHtml(page.title)}${isNotebook ? '<span class="search-group-badge">Notebook</span>' : ''}</div>
                 ${items}
             </div>`;
         }).join('');
@@ -2737,7 +2736,7 @@ const markMatches = (text, pattern, className = '') => {
         showIdle();
         searchInput.focus();
         // index after the opening animation, so parsing the pages never stalls it
-        setTimeout(() => loadSearchIndex().catch(() => {}), prefersReducedMotion ? 0 : 260);
+        setTimeout(() => loadSearchIndex().catch(() => {}), prefersReducedMotion ? 0 : 100);
     };
 
     const closeSearch = () => {
@@ -2752,7 +2751,7 @@ const markMatches = (text, pattern, className = '') => {
             searchDialog.hidden = true;
             searchInput.value = '';
             clearResults();
-        }, prefersReducedMotion ? 0 : 180);
+        }, prefersReducedMotion ? 0 : 100);
     };
 
     searchButton.addEventListener('click', openSearch);
