@@ -723,11 +723,17 @@ body {
 }
 
 /* Home hero on phones: everything is centred on the same line. The paragraph is too long to centre: it is even on
-   both sides, and js/main.js narrows it until its lines need little stretching for that */
+   both sides, and js/main.js narrows it until its lines need little stretching for that.
+   The Resume button and the profile icons come right under the institute (the paragraph and the bio
+   are moved after them), so the first screen holds the photo, the name and the links. */
 @media (max-width: 767px) {
+    #home {
+        padding-top: 2.25rem;
+    }
+
     #home > .container {
         align-items: stretch;
-        gap: 1.75rem;
+        gap: 1.5rem;
     }
 
     #home .home-photo-col,
@@ -736,16 +742,34 @@ body {
     }
 
     #home .home-photo-col + div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         text-align: center;
     }
 
     #home .profile-photo {
-        width: 15rem;
-        height: 15rem;
+        width: 13.5rem;
+        height: 13.5rem;
+    }
+
+    #home .home-links {
+        gap: 1.5rem 1.25rem;
+        margin-bottom: 2.25rem;
+    }
+
+    #home .home-links > div {
+        flex-wrap: nowrap;
+        column-gap: 1.15rem;   /* the button and the five icons fit on one line on a 360px phone */
+    }
+
+    #home .home-intro,
+    #home .home-bio {
+        order: 1;
     }
 
     #home .home-intro {
-        margin-inline: auto;
+        width: 100%;
         text-align: justify;
         -webkit-hyphens: auto;
         hyphens: auto;   /* long words only, never leaving fewer than 4 letters on a line */
@@ -753,7 +777,7 @@ body {
     }
 
     #home .home-bio {
-        margin-inline: auto;
+        margin-bottom: 0;
     }
 
     /* the lab's logo is as tall as the two lines beside it; the full name shrinks a little to stay on one */
@@ -1152,7 +1176,6 @@ img.is-loaded {
 .page-skeleton .is-round {
     max-width: none;
     border-radius: var(--photo-shape);
-    corner-shape: var(--photo-corner);
 }
 
 .page-skeleton :is(.skeleton-head, .skeleton-stack) {
@@ -1182,12 +1205,12 @@ html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
 
 @media (max-width: 767.98px) {
     .page-skeleton .home-photo-col {   /* as in "Home hero on phones" */
-        margin-bottom: -1.25rem;
+        margin-bottom: -1.5rem;
     }
 
     .page-skeleton .home-photo-col .is-round {
-        width: 15rem;
-        height: 15rem;
+        width: 13.5rem;
+        height: 13.5rem;
     }
 
     .page-skeleton .home-photo-col + .skeleton-stack {
@@ -5610,15 +5633,12 @@ html.dark {
     scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
 }
 
-/* 7. Profile photo: a soft square, on the home page and in the sidebar.
-   The sides bow out a little, between a square and an oval; browsers without corner-shape show
-   plain rounded corners. */
+/* 7. Profile photo: a soft square on the home page and in the sidebar, a circle on phones. */
 :root {
-    --photo-shape: 32%;
-    --photo-corner: superellipse(1.6);   /* 1 = circle, 2 = squarer */
+    --photo-shape: 28%;
 }
 
-@supports (corner-shape: superellipse(1.6)) {
+@media (max-width: 767px) {
     :root {
         --photo-shape: 50%;
     }
@@ -5635,9 +5655,17 @@ html.dark {
      the picture stuck zoomed in. */
 .profile-photo {
     border-radius: var(--photo-shape);
-    corner-shape: var(--photo-corner);
     isolation: isolate;
     transform: translateZ(0);
+}
+
+/* a slight ring around the photo, like the sidebar's; "#home" makes it win over Tailwind's shadow-2xl */
+#home .profile-photo {
+    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.dark #home .profile-photo {
+    box-shadow: 0 0 0 5px rgba(129, 140, 248, 0.2), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
 .profile-photo picture {
@@ -5661,20 +5689,23 @@ html.dark {
     }
 }
 
-/* Phones: the picture zooms in inside its frame as the photo scrolls up and out of view,
-   and back out when scrolling up again. Scroll-driven CSS animation, no JavaScript; browsers
-   without support (Firefox) simply show the still photo. */
+/* Phones: the picture zooms in inside its frame from the first pixel scrolled until the photo is behind
+   the header, and back out when scrolling up again. Scroll-driven CSS animation, no JavaScript, so it
+   moves exactly with the page; browsers without support simply show the still photo.
+   It follows the page's own scroll: view() would follow the frame, which counts as a scroller
+   (overflow: hidden) and never moves. */
 @keyframes profile-scroll-zoom {
-    to { transform: scale(1.25); }
+    from { transform: scale(1); }
+    to { transform: scale(1.2); }
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
+    @supports (animation-timeline: scroll(root)) {
         .profile-photo img {
             transition: none;
             animation: profile-scroll-zoom linear both;
-            animation-timeline: view();
-            animation-range: exit 0% exit 100%;
+            animation-timeline: scroll(root);
+            animation-range: 0 17rem;
         }
     }
 }
@@ -10453,7 +10484,6 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     overflow: hidden;
     flex-shrink: 0;
     border-radius: var(--photo-shape);
-    corner-shape: var(--photo-corner);
     isolation: isolate;   /* keeps the clip while the picture zooms (Safari) */
     transform: translateZ(0);
     box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 12px 24px -12px rgba(15, 23, 42, 0.35);
