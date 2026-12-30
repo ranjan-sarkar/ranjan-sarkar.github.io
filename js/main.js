@@ -1105,9 +1105,15 @@ const markMatches = (text, pattern, className = '') => {
     document.querySelectorAll('img').forEach((img) => {
         if (img.complete && img.naturalWidth) return;
         img.classList.add('is-loading');
-        img.addEventListener('load', () => {
+        const reveal = () => {
             img.classList.remove('is-loading');
             img.classList.add('is-loaded');
+        };
+        // decoded first, so the picture fades in whole instead of being drawn during the fade; if that
+        // takes long or is not supported, it is shown anyway
+        img.addEventListener('load', () => {
+            img.decode?.().then(reveal, reveal);
+            setTimeout(reveal, img.decode ? 1000 : 0);
         }, { once: true });
         // a picture that fails keeps its space, without the shimmer
         img.addEventListener('error', () => img.classList.remove('is-loading'), { once: true });
@@ -1126,6 +1132,7 @@ const markMatches = (text, pattern, className = '') => {
     // shape here (or a link to a spot further down a page) gets none. Styles: "Page skeleton" in
     // style.css. When a page's layout changes, change its shape here too.
     const bars = (height, ...widths) => widths.map((width) => `<span style="width: ${width}; height: ${height}"></span>`).join('');
+    const pills = (height, ...widths) => bars(`${height}; border-radius: 999px`, ...widths);
     const skeletonPage = (content, classes = '') =>
         `<div class="pt-12 md:pt-16"><div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${classes}">${content}</div></div>`;
     const skeletonHead = `<div class="skeleton-head">${bars('2.6rem', '24rem')}${bars('1rem', '32rem')}</div>`;
@@ -1136,12 +1143,22 @@ const markMatches = (text, pattern, className = '') => {
     const SKELETONS = {
         index: skeletonPage(
             '<div class="home-photo-col md:w-2/5 flex"><span class="is-round shrink-0 w-72 h-72 md:w-96 md:h-96"></span></div>' +
-            `<div class="skeleton-stack w-full md:w-3/5">${bars('3.5rem', '22rem')}${bars('1.2rem', '18rem')}${bars('1rem', '42rem', '40rem', '42rem', '26rem')}${bars('2.6rem', '9rem')}</div>`,
+            '<div class="skeleton-stack w-full md:w-3/5">' +
+            `<span class="is-role is-pill" style="width: 17rem; height: 2rem"></span>${bars('3.5rem', '22rem')}${bars('1.2rem', '18rem')}` +
+            // the text; on phones it comes after the links, under its heading
+            `<div class="skeleton-stack is-text"><span class="is-about" style="width: 7rem; height: 1.5rem"></span>${bars('1rem', '42rem', '40rem', '42rem', '26rem')}${bars('6.5rem', '24rem')}</div>` +
+            `<div class="skeleton-row is-links">${bars('3rem', '7.1rem')}${bars('1.5rem', ...Array(5).fill('1.5rem'))}</div></div>`,
             'flex flex-col md:flex-row items-center gap-12'),
-        talks: skeletonPage(skeletonHead + bars('50rem', '100%')),
+        talks: skeletonPage(skeletonHead +
+            `<div class="talk-card border"><div class="skeleton-stack mb-6">${pills('1.8rem', '9rem')}${bars('1.8rem', '46rem')}<div class="skeleton-row">${bars('1.6rem', '7rem', '20rem', '17rem')}</div></div>` +
+            '<div class="grid grid-cols-1 md:grid-cols-5 gap-8"><span class="md:col-span-2 w-full max-w-md mx-auto" style="aspect-ratio: 1400 / 1982"></span>' +
+            `<div class="md:col-span-3"><div class="skeleton-stack">${bars('1.4rem', '7rem')}${bars('1rem', '100%', '80%')}${bars('1.4rem', '8rem')}${bars('1rem', '100%', '92%', '60%', '100%', '85%')}<div class="skeleton-row">${bars('2.6rem', '8.2rem', '9.8rem')}</div></div></div></div></div>`),
         publications: skeletonPage(
             `<div class="skeleton-head">${bars('2.6rem', '16rem')}</div>` +
-            `<div class="pub-card">${bars('100%; min-height: 11rem', '100%')}<div class="pub-body skeleton-stack">${bars('1rem', '9rem')}${bars('1.6rem', '100%', '70%')}${bars('1rem', '50%', '100%', '85%')}${bars('2.2rem', '16rem')}</div></div>`),
+            '<div class="pub-card"><div class="pub-figure is-loading"><span style="width: 17rem; aspect-ratio: 7 / 5; background: none"></span></div>' +
+            `<div class="pub-body skeleton-stack"><div class="skeleton-row is-spread">${bars('1.1rem', '9rem', '6rem')}</div>${bars('1.6rem', '100%')}${bars('1rem', '13rem', '100%', '45%')}` +
+            `<div class="skeleton-row">${pills('2.4rem', '5.4rem', '5.7rem', '5rem', '7.5rem')}</div></div>` +
+            `<div class="pub-abstract" style="padding: 0.9rem 1.75rem">${bars('1.1rem', '5.5rem')}</div></div>`),
         ta: skeletonPage(
             `${skeletonHead}<div class="skeleton-row">${bars('2.4rem', '3.5rem', '7.5rem', '7.5rem', '7.5rem')}</div>` +
             `<div class="grid grid-cols-1 md:grid-cols-2 gap-8">${bars('10.5rem', '100%', '100%', '100%', '100%')}</div>`),

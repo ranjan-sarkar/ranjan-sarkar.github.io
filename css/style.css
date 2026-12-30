@@ -1217,9 +1217,11 @@ img.is-loaded {
 }
 
 /* only the card's outline, so the shapes inside it show */
-html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
+html .page-skeleton :is(.pub-card, .talk-card) {   /* "html" outweighs the dark card colour */
     background: none;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 .page-skeleton .skeleton-row {
@@ -1230,8 +1232,34 @@ html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
     margin-bottom: 2.5rem;
 }
 
+.page-skeleton .talk-card {
+    border-color: var(--glass-border);
+    border-radius: 1rem;
+}
+
+/* rows inside a card or beside the photo start at the left */
+.page-skeleton .skeleton-stack .skeleton-row {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0;
+}
+
+.page-skeleton .skeleton-row.is-spread {
+    justify-content: space-between;
+}
+
+.page-skeleton .is-pill {
+    border-radius: 999px;
+}
+
+.page-skeleton .is-about {   /* only phones have that heading */
+    display: none;
+}
+
 @media (max-width: 767.98px) {
     .page-skeleton .home-photo-col {   /* as in "Home hero on phones" */
+        margin-top: -0.75rem;
         margin-bottom: -1.5rem;
     }
 
@@ -1240,8 +1268,22 @@ html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
         height: 13.5rem;
     }
 
-    .page-skeleton .home-photo-col + .skeleton-stack {
+    .page-skeleton .home-photo-col + .skeleton-stack,
+    .page-skeleton .skeleton-stack.is-text {
         justify-items: center;
+    }
+
+    .page-skeleton .skeleton-stack .is-links {
+        justify-content: center;
+    }
+
+    .page-skeleton .is-text {
+        order: 1;
+        margin-top: 1rem;
+    }
+
+    .page-skeleton .is-about {
+        display: block;
     }
 }
 
@@ -1257,7 +1299,7 @@ html .page-skeleton .pub-card {   /* "html" outweighs the dark card colour */
     }
 
     /* Home beside the sidebar: no photo, and the text is centred in the window */
-    html.layout-sidebar .page-skeleton .home-photo-col {
+    html.layout-sidebar .page-skeleton :is(.home-photo-col, .is-role) {
         display: none;
     }
 
@@ -3124,6 +3166,34 @@ html.search-open {
     background-color: #dfe4f1;
 }
 
+/* While the figure downloads the whole panel shimmers, not just the picture's box, and the figure stays
+   hidden until it can be shown whole. The light band only slides (transform), so it is smooth anywhere.
+   The page skeleton's panel (.is-loading) does the same. */
+.pub-figure:is(.is-loading, :has(> img.is-loading)) {
+    position: relative;
+}
+
+.pub-figure:is(.is-loading, :has(> img.is-loading))::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.75) 50%, transparent 75%);
+    transform: translateX(-100%);
+    animation: figure-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes figure-shimmer {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+html .pub-card .pub-figure img.is-loading {   /* outweighs the placeholder other pictures get */
+    background: none;
+    animation: none;
+    opacity: 0;
+}
+
 .pub-figure:focus-visible {
     outline: 3px solid var(--accent-light);
     outline-offset: -3px;   /* the card clips anything outside it */
@@ -3319,6 +3389,10 @@ html.search-open {
     .pub-card:hover,
     .pub-card:hover .pub-figure img {
         transform: none;
+    }
+
+    .pub-figure::after {
+        display: none;
     }
 }
 
@@ -7398,18 +7472,16 @@ header.is-over-photo nav a[data-nav]::after {
 }
 
 /* The phone menu's sheet reaches in behind the header's round corners. Under the clear header that part
-   is cut away, all but the two corners, so the photo itself gets the round corners. */
+   is masked away, all but the two corners: the photo itself gets the round corners, and the section
+   names never show on it. */
 header.is-over-photo .mobile-nav {
-    --menu-bg: var(--border-light);
-    --corner: transparent calc(var(--menu-radius) - 0.5px), var(--menu-bg) var(--menu-radius);
-    background:
+    --corner: transparent calc(var(--menu-radius) - 0.5px), #000 var(--menu-radius);
+    --sheet-mask:
         radial-gradient(circle at 100% 100%, var(--corner)) 0 100% / var(--menu-radius) var(--menu-radius) no-repeat,
         radial-gradient(circle at 0 100%, var(--corner)) 100% 100% / var(--menu-radius) var(--menu-radius) no-repeat,
-        linear-gradient(var(--menu-bg), var(--menu-bg)) 0 0 / 100% calc(100% - var(--menu-radius) + 0.5px) no-repeat;
-}
-
-.dark header.is-over-photo .mobile-nav {
-    --menu-bg: #060a14;
+        linear-gradient(#000, #000) 0 0 / 100% calc(100% - var(--menu-radius) + 0.5px) no-repeat;
+    -webkit-mask: var(--sheet-mask);
+    mask: var(--sheet-mask);
 }
 
 /* Sunset header: past the banner the glass keeps the evening's colours. The banner's sun arrives at the
