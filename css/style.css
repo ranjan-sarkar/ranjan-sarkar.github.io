@@ -1652,9 +1652,9 @@ header .mobile-nav a:focus-visible {
     background-color: rgba(129, 140, 248, 0.12);
 }
 
-/* TA: the link fills the whole row, like the other sections, with the arrow on top of it at the end */
+/* TA: the link and the arrow beside it are two separate buttons, each with its own shade on hover */
 .mobile-nav div:has(> .mobile-ta-toggle) {
-    position: relative;
+    gap: 0.25rem;
     padding: 0;
 }
 
@@ -1664,10 +1664,31 @@ header .mobile-nav a:focus-visible {
 }
 
 .mobile-nav .mobile-ta-toggle {
-    position: absolute;
-    top: 50%;
-    right: 0.75rem;
-    translate: 0 -50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    transition: background-color 0.2s ease;
+}
+
+.mobile-nav .mobile-ta-toggle:focus-visible,
+.mobile-nav .mobile-ta-toggle:active {
+    background-color: rgba(79, 70, 229, 0.1);
+}
+
+.dark .mobile-nav .mobile-ta-toggle:focus-visible,
+.dark .mobile-nav .mobile-ta-toggle:active {
+    background-color: rgba(129, 140, 248, 0.16);
+}
+
+/* not on touch screens, where the shade would stay on after a tap */
+@media (hover: hover) {
+    .mobile-nav .mobile-ta-toggle:hover {
+        background-color: rgba(79, 70, 229, 0.1);
+    }
+
+    .dark .mobile-nav .mobile-ta-toggle:hover {
+        background-color: rgba(129, 140, 248, 0.16);
+    }
 }
 
 /* menu button: the bars and the cross sit on top of each other and cross-fade with a quarter turn */
@@ -8334,7 +8355,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
         grid-template-rows: auto auto minmax(0, 1fr) auto auto;
         align-items: stretch;
         gap: 0.9rem;
-        padding: 0.75rem 0 1.1rem;
+        padding: 1.5rem 0 1.1rem;
     }
 
     .story-copy {
@@ -8369,7 +8390,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
     .story-captions {
         grid-row: 4;
-        min-height: 7.2rem;
+        min-height: 8.25rem;
     }
 
     .story-progress {
@@ -8414,8 +8435,9 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     .story-text {
         font-size: 0.92rem;
         line-height: 1.55;
+        padding-right: 4.75rem;   /* wraps before the back-to-top button */
         display: -webkit-box;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
@@ -8939,7 +8961,8 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 /* Doodles: pen drawings between the photos (never on them). Each stroke has pathLength 1, so one dash of
    that length, slid along, draws it; .visible (js/main.js) starts the pen once the drawing is on screen. In lite
-   mode and with reduced motion they are simply there. */
+   mode only the camera and the line under "Selected Frames" are drawn, once: they are small and have few
+   strokes, so scrolling stays smooth. The others, and all of them with reduced motion, are simply there. */
 .doodle {
     display: block;
     overflow: visible;
@@ -8976,13 +8999,13 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    html:not(.perf-lite) .doodle path {
+    :is(html:not(.perf-lite) .doodle, .doodle-camera, .doodle-underline) path {
         stroke-dasharray: 1.01;
         stroke-dashoffset: 1.01;
         opacity: 0;   /* a round line end would show as a dot before its turn */
     }
 
-    html:not(.perf-lite) .doodle.visible path {
+    :is(html:not(.perf-lite) .doodle, .doodle-camera, .doodle-underline).visible path {
         animation: doodle-draw calc(var(--for) * 0.8) calc(var(--at) * 0.8 + 0.2s) ease-in-out forwards;
     }
 }
