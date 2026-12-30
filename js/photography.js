@@ -32,18 +32,51 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Photo wall ---
     // The gallery's columns become a wall of mixed sizes: photos fill the shortest column in turn, and a wide
     // photo takes two columns where those two are nearly level. The shorter column's photos then grow a
-    // little (cropped by a tenth at most), so the edges line up. --cols and the gap come from style.css, which
+    // little (cropped by a tenth at most), so the edges line up. On phones, where a column is too narrow for a
+    // wide photo, the wall is rows instead (phoneRows). --cols and the gap come from style.css, which
     // also deals the photos into their places as the page scrolls ("Photo wall"): --from-x is the way from a
     // photo's place to the middle of the wall, --tilt and --turn how it lies on the stack there.
     const MAX_GROWTH = 1.12;
     let places = new Map();   // each photo shown and its place on the wall: { x, y, w, h }
+    const ratioOf = (item) => {
+        const img = item.querySelector('img');
+        return img.getAttribute('width') / img.getAttribute('height');
+    };
+    // Phones: a wide photo fills a row; tall ones go two to a row at one height, uncropped, so a tall photo
+    // waits for the next tall one (the last fills a row if none is left). Returns where the last row ends.
+    const phoneRows = (shown, gap) => {
+        let y = 0;
+        let waiting = null;
+        const addRow = (...row) => {
+            const h = (grid.clientWidth - gap * (row.length - 1)) / row.reduce((sum, item) => sum + ratioOf(item), 0);
+            let x = 0;
+            row.forEach((item) => {
+                const w = h * ratioOf(item);
+                places.set(item, { x, y, w, h });
+                x += w + gap;
+            });
+            y += h + gap;
+        };
+        shown.forEach((item) => {
+            if (ratioOf(item) > 1.3) {
+                addRow(item);
+            } else if (waiting) {
+                addRow(waiting, item);
+                waiting = null;
+            } else {
+                waiting = item;
+            }
+        });
+        if (waiting) addRow(waiting);
+        return y;
+    };
     const layoutWall = () => {
         const style = getComputedStyle(grid);
         const gap = parseFloat(style.columnGap);
         const shown = items.filter((item) => !item.hidden);
         const most = Number(style.getPropertyValue('--cols'));
-        // a filter with only a photo or two: side by side, or one under the other on phones
-        const cols = shown.length > most ? most : grid.clientWidth < 640 ? 1 : shown.length;
+        const onPhone = grid.clientWidth < 640;
+        const cols = onPhone ? most : Math.min(most, shown.length);   // a filter with only a photo or two: side by side
         const colWidth = (grid.clientWidth + gap) / cols - gap;
         const ends = Array(cols).fill(0);
         const runs = ends.map(() => []);   // the photos in each column below its last wide one
@@ -61,9 +94,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         let sinceWide = cols;
         places = new Map();
-        shown.forEach((item) => {
-            const img = item.querySelector('img');
-            const ratio = img.getAttribute('width') / img.getAttribute('height');
+        if (onPhone) ends.fill(phoneRows(shown, gap));
+        else shown.forEach((item) => {
+            const ratio = ratioOf(item);
             let k = ends.indexOf(Math.min(...ends));
             let span = 1;
             if (ratio > 1.3 && sinceWide >= cols && shown.length > most) {
@@ -95,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const side = n % 2 ? 1 : -1;
             const toMiddle = grid.clientWidth / 2 - (x + w / 2);
             const fromX = Math.abs(toMiddle) > 1 ? toMiddle : side * colWidth * 0.4;   // those in the middle sway in too
-            item.classList.toggle('is-wide', w > grid.clientWidth / 2);
+            item.classList.toggle('is-wide', w > grid.clientWidth * 0.6);
             item.style.cssText = `--i: ${n}; left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; `
                 + `--from-x: ${fromX}px; --tilt: ${side * (7 + (n * 5) % 11)}deg; --turn: ${Math.sign(fromX) * 42}deg`;
             item.querySelector('img').sizes = `${Math.ceil(w)}px`;
@@ -328,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearInterval(redrawTimers.get(target));
         if (isIntersecting) redrawTimers.set(target, setInterval(redraw, REDRAW_MS, target));
     }), { threshold: 0.4 });
-    document.querySelectorAll('.doodle-camera, .doodle-places, .doodle-plane').forEach((doodle) => doodlesOnScreen.observe(doodle));
+    document.querySelectorAll('.doodle-camera, .doodle-places .doodle, .doodle-plane').forEach((doodle) => doodlesOnScreen.observe(doodle));
 
     // --- Viewer ---
     // Prev / next walk through the gallery photos currently shown by the filter. Beside the photo

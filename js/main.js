@@ -759,8 +759,9 @@ const markMatches = (text, pattern, className = '') => {
     };
 
     // --- Colour drop on the main buttons ---
-    // It spreads from where the pointer enters and drains where it leaves (same buttons as "The colour drop" in style.css)
-    document.querySelectorAll('.resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)').forEach((button) => {
+    // It spreads from where the pointer enters and drains where it leaves (same buttons as "The colour drop" in style.css).
+    // The "View all" links only get .is-lit here: their colour grows out of the arrow's circle instead.
+    document.querySelectorAll('.more-link, .resume-btn, .side-cv, .cp-official, .news-more-btn, .action-btn, .photo-profile-btn, .pub-link:not(.is-disabled)').forEach((button) => {
         let drainTimer = null;
         ['pointerenter', 'pointerleave'].forEach((type) => button.addEventListener(type, (event) => {
             const box = button.getBoundingClientRect();
@@ -1503,6 +1504,29 @@ const markMatches = (text, pattern, className = '') => {
             select(index);
             tabs[index].focus({ preventScroll: true });   // the link may have gone with its panel
         });
+
+        // Touch screens: a sideways swipe on the page goes to the semester on that side, as if its tab was
+        // tapped. A swipe on the tabs themselves takes the box along, so there it counts the other way round.
+        const page = courseSessions.closest('.cp-page');
+        let start = null;
+        page.addEventListener('touchstart', ({ touches, target }) => {
+            // two fingers zoom the page, and on a zoomed page one finger moves it about
+            const zooming = touches.length > 1 || window.visualViewport?.scale > 1.01;
+            start = zooming ? null : { x: touches[0].clientX, y: touches[0].clientY, onTabs: courseSessions.contains(target) };
+        }, { passive: true });
+        page.addEventListener('touchend', ({ changedTouches }) => {
+            if (!start) return;
+            const dx = changedTouches[0].clientX - start.x;
+            const dy = changedTouches[0].clientY - start.y;
+            const { onTabs } = start;
+            start = null;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(dy)) return;   // a tap, or scrolling
+            const index = panels.findIndex((panel) => !panel.hidden) + ((dx < 0) !== onTabs ? 1 : -1);
+            if (!panels[index]) return;
+            select(index, true);
+            // far down the page: back up to the tabs, where the other semester starts
+            if (courseSessions.getBoundingClientRect().top < 0) window.siteScrollTo(courseSessions, { block: 'center' });
+        }, { passive: true });
     }
 
     // --- Course Modal (TA page) ---
