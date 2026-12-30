@@ -1151,7 +1151,8 @@ img.is-loaded {
 
 .page-skeleton .is-round {
     max-width: none;
-    border-radius: 9999px;
+    border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
 }
 
 .page-skeleton :is(.skeleton-head, .skeleton-stack) {
@@ -3011,7 +3012,7 @@ html.search-open {
    the abstract opens in a strip along the bottom. On phones the figure is on top. */
 .pub-card {
     display: grid;
-    max-width: 62rem;
+    max-width: 70rem;
     margin-inline: auto;
     border: 1px solid var(--border-light);
     border-radius: 1.25rem;
@@ -3038,7 +3039,7 @@ html.search-open {
     box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.85);
 }
 
-/* Paper figures are drawn on white; multiply lets the panel's tint show through that white. The
+/* Paper figures are drawn on white (SVGs on nothing); multiply lets the panel's tint show through that white. The
    panel stays light in the dark theme, so the figure's dark lines remain readable. */
 .pub-figure {
     display: grid;
@@ -3062,8 +3063,12 @@ html.search-open {
     width: 100%;
     max-width: 17rem;
     height: auto;
-    mix-blend-mode: multiply;
+    pointer-events: none;   /* a click, right click or drag acts on the paper link, not on the picture file */
     transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.pub-figure img:not([src$=".svg"]) {
+    mix-blend-mode: multiply;
 }
 
 .pub-card:hover .pub-figure img {
@@ -3082,17 +3087,29 @@ html.search-open {
 
     .pub-body {
         align-self: center;
-        padding: 1.5rem 1.75rem;
+        container-type: inline-size;
+        padding: 1.75rem;
+    }
+
+    .pub-body h2 {
+        font-size: clamp(1.125rem, 2.6cqw, 1.3125rem);   /* a title of about 80 letters stays on one line where there is room */
     }
 }
 
-/* Venue and status on the left, the date with its calendar icon in the right corner */
+/* the figure keeps its size and the text, with the title, gets the rest */
+@media (min-width: 1024px) {
+    .pub-card {
+        grid-template-columns: 19rem minmax(0, 1fr);
+    }
+}
+
+/* Venue and status on the left, the date with its calendar icon (on a soft square, .talk-meta-icon) in the right corner */
 .pub-venue {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 0.5rem;
-    font-size: 0.875rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9375rem;
     font-weight: 500;
 }
 
@@ -3102,16 +3119,19 @@ html.search-open {
 }
 
 .pub-date {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
     margin-left: auto;
     white-space: nowrap;
 }
 
-.pub-date i {
-    margin-right: 0.45rem;
+.pub-date .talk-meta-icon {
+    margin-top: 0;
 }
 
 .pub-body h2 {
-    text-wrap: balance;
+    text-wrap: pretty;   /* full lines, not halves of the same length */
 }
 
 .pub-body h2 a {
@@ -3137,8 +3157,7 @@ html.search-open {
 }
 
 .pub-actions .pub-link {
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.65rem;
+    padding: 0.5rem 1.05rem;
     font-weight: 600;
 }
 
@@ -3283,10 +3302,11 @@ html.search-open {
 }
 
 /* ---------- Publication list on the home page ---------- */
-/* One short entry per paper: where and when it appeared, title and authors, and its links, in three columns
-   that line up from paper to paper. A short accent rule opens each entry and runs the full width on
-   hover. On phones the columns stack. */
+/* One short entry per paper: where and when it appeared, the title, the authors right under it, and the links.
+   A short accent rule opens each entry and runs the full width on hover. From tablets up the links have the
+   right side to themselves, level with the authors, so a long title never runs over them. */
 .paper-list {
+    container-type: inline-size;
     max-width: 64rem;
     margin-inline: auto;
     border-bottom: 1px solid var(--border-light);
@@ -3368,15 +3388,23 @@ html.search-open {
 
 @media (min-width: 768px) {
     .paper {
-        grid-template-columns: 9.5rem minmax(0, 1fr) auto;
-        align-items: center;
-        column-gap: 2rem;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem 2rem;
         padding: 1.75rem 0;
     }
 
     .paper-venue {
-        flex-direction: column;
-        row-gap: 0.25rem;
+        grid-column: 1 / -1;
+    }
+
+    .paper-title {
+        font-size: clamp(1.125rem, 2cqw, 1.3125rem);   /* grows with the list, so most titles fit on one line */
+        text-wrap: pretty;   /* full lines, not halves of the same length */
+    }
+
+    .paper-links {
+        align-self: end;
+        margin-bottom: -0.45rem;   /* centred on the line of the authors, which is lower than a button */
     }
 }
 
@@ -5582,9 +5610,23 @@ html.dark {
     scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
 }
 
-/* 7. Profile photo: the picture zooms gently inside its round frame on hover; the frame itself stays put.
+/* 7. Profile photo: a soft square, on the home page and in the sidebar.
+   The sides bow out a little, between a square and an oval; browsers without corner-shape show
+   plain rounded corners. */
+:root {
+    --photo-shape: 32%;
+    --photo-corner: superellipse(1.6);   /* 1 = circle, 2 = squarer */
+}
+
+@supports (corner-shape: superellipse(1.6)) {
+    :root {
+        --photo-shape: 50%;
+    }
+}
+
+/* The picture zooms gently inside its frame on hover; the frame itself stays put.
    For a smooth zoom in every browser:
-   - the frame is its own layer (translateZ) and an isolated group, so Safari keeps the round clip
+   - the frame is its own layer (translateZ) and an isolated group, so Safari keeps the clip
      while the picture inside is scaling, instead of flashing square corners;
    - the picture stays on its own GPU layer all the time (will-change). Without it Chrome, Edge and
      Firefox move it onto a layer only while it animates: a hitch as the zoom starts, then a visible
@@ -5592,6 +5634,8 @@ html.dark {
    - the zoom only runs on devices with a real hover (mouse, trackpad). On phones a tap would leave
      the picture stuck zoomed in. */
 .profile-photo {
+    border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
     isolation: isolate;
     transform: translateZ(0);
 }
@@ -5617,7 +5661,7 @@ html.dark {
     }
 }
 
-/* Phones: the picture zooms in inside its round frame as the photo scrolls up and out of view,
+/* Phones: the picture zooms in inside its frame as the photo scrolls up and out of view,
    and back out when scrolling up again. Scroll-driven CSS animation, no JavaScript; browsers
    without support (Firefox) simply show the still photo. */
 @keyframes profile-scroll-zoom {
@@ -8354,8 +8398,8 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto minmax(0, 1fr) auto auto;
         align-items: stretch;
-        gap: 0.9rem;
-        padding: 1.5rem 0 1.1rem;
+        gap: 0.65rem;   /* tight, to leave the photo its height */
+        padding: 1.5rem 0 0.9rem;
     }
 
     .story-copy {
@@ -8390,7 +8434,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
     .story-captions {
         grid-row: 4;
-        min-height: 8.25rem;
+        min-height: 7.5rem;
     }
 
     .story-progress {
@@ -8434,7 +8478,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
     .story-text {
         font-size: 0.92rem;
-        line-height: 1.55;
+        line-height: 1.45;
         padding-right: 4.75rem;   /* wraps before the back-to-top button */
         display: -webkit-box;
         -webkit-line-clamp: 3;
@@ -8447,7 +8491,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
         grid-row: 2;
         grid-column: 1;
         justify-self: start;
-        margin-top: -0.65rem;
+        margin-top: -0.4rem;
         gap: 0.4rem;
         font-size: 0.75rem;
         white-space: nowrap;
@@ -10408,8 +10452,9 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     margin-bottom: 0.75rem;
     overflow: hidden;
     flex-shrink: 0;
-    border-radius: 999px;
-    isolation: isolate;   /* keeps the round clip while the picture zooms (Safari) */
+    border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
+    isolation: isolate;   /* keeps the clip while the picture zooms (Safari) */
     transform: translateZ(0);
     box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 12px 24px -12px rgba(15, 23, 42, 0.35);
 }
@@ -10425,7 +10470,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* the picture zooms gently inside its round frame on hover, like the home page photo */
+/* the picture zooms gently inside its frame on hover, like the home page photo */
 @media (hover: hover) and (pointer: fine) {
     .side-profile:hover .side-photo img {
         transform: scale(1.1);
