@@ -6411,6 +6411,11 @@ footer.footer-reveal.is-revealed .footer-bottom::before { transition-delay: 0.27
     height: 1.125rem;
 }
 
+.search-result-icon i {
+    font-size: 1rem;
+    line-height: 1;
+}
+
 .search-result-body {
     flex: 1;
     min-width: 0;

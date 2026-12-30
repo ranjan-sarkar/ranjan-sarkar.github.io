@@ -2438,6 +2438,64 @@ const markMatches = (text, pattern, className = '') => {
         .map((block) => ({ block, ...scoreTerms(expandedTerms, block) }))
         .filter(({ count }) => count >= minCount);
 
+    // The icon of a result says what it is (Font Awesome, as in the pages). The first rule that fits wins:
+    // the link the words are in, then the part of the page they are in, then the kind of text.
+    const LINK_ICONS = [
+        [/^mailto:/, 'fa-solid fa-envelope'],
+        [/\.ipynb$/, 'fa-solid fa-code'],
+        [/poster/i, 'fa-solid fa-file-pdf'],
+        [/^(CV|Resume)_/, 'fa-solid fa-id-card'],
+        [/\barxiv\.org|\bpublications\.html/, 'fa-regular fa-file-lines'],
+        [/\btalks\.html|\bidoai/, 'fa-solid fa-person-chalkboard'],
+        [/\b(ta|rl|robot|robot_autonomy|aicps|cps|amfai)\.html|\/ta\?/, 'fa-solid fa-chalkboard-user'],
+        [/\bbackground\.html/, 'fa-solid fa-graduation-cap'],
+        [/\bphotography\.html/, 'fa-regular fa-image'],
+        [/\bindex\.html/, 'fa-solid fa-house'],
+        [/\bmaps\./, 'fa-solid fa-location-dot'],
+        [/\bgithub\.com/, 'fa-brands fa-github'],
+        [/\bunsplash\.com/, 'fa-brands fa-unsplash'],
+        [/\b500px\.com/, 'fa-brands fa-500px'],
+        [/\brhpilab\.in/, 'fa-solid fa-flask'],
+        [/prabhatkmishra|adwayresearch|\/faculty\//, 'fa-solid fa-user-tie'],
+        [/\biitkgp\.ac\.in|\bvidyamandira/, 'fa-solid fa-building-columns'],
+    ];
+    // parts of a page that already show an icon of their own: the result uses the same one
+    const OWN_ICON = '.home-role, .home-bio dt, .research-card, .talk-meta li, .bg-columns > div, .cp-facts > div, .cp-section';
+    const PLACE_ICONS = [
+        ['.footer-contact', 'fa-solid fa-location-dot'],
+        ['.home-lab', 'fa-solid fa-flask'],
+        ['#news', 'fa-regular fa-newspaper'],
+        ['#research', 'fa-solid fa-lightbulb'],
+        ['#publications', 'fa-regular fa-file-lines'],
+        ['[id$="-poster"]', 'fa-solid fa-file-pdf'],
+        ['#seminars', 'fa-solid fa-person-chalkboard'],
+        ['.cp-syllabus, [id^="cp-syllabus"]', 'fa-solid fa-book-open'],
+        ['#TA, .course-page', 'fa-solid fa-chalkboard-user'],
+        ['.photo-hero, .photo-section, .photo-story', 'fa-regular fa-image'],
+    ];
+    const KIND_ICONS = {
+        page: 'fa-regular fa-file',
+        heading: 'fa-solid fa-hashtag',
+        link: 'fa-solid fa-link',
+        text: 'fa-solid fa-align-left',
+        notebook: 'fa-solid fa-code',
+        recent: 'fa-solid fa-clock-rotate-left',
+    };
+    const iconHtml = (name) => `<i class="${name}"></i>`;
+    const linkIcon = (href) => LINK_ICONS.find(([rule]) => rule.test(href))?.[1];
+    const blockIcon = ({ element, nodes }, kind, pattern) => {
+        if (!element) return iconHtml(KIND_ICONS[kind]);   // a notebook's text
+        const link = element.closest('a') || nodes.map((node) => node.parentElement.closest('a'))
+            .find((a) => a && foldInPlace(a.textContent).search(pattern) >= 0);
+        // an icon-only link (LinkedIn, ORCID...) is shown by that icon
+        const shown = link && !link.textContent.trim() && link.querySelector('i, svg');
+        if (shown) return shown.outerHTML;
+        const name = link && linkIcon(link.getAttribute('href'));
+        if (name) return iconHtml(name);
+        return element.closest(OWN_ICON)?.querySelector('i')?.outerHTML
+            || iconHtml(PLACE_ICONS.find(([place]) => element.closest(place))?.[1] || KIND_ICONS[kind]);
+    };
+
     const runSearch = ({ pages, vocabulary }, query) => {
         const terms = searchTerms(query);
         if (!terms.length) {
@@ -2459,7 +2517,7 @@ const markMatches = (text, pattern, className = '') => {
                 if (page.scope !== 'footer' && titleMatch.count >= minCount) {
                     results.push({
                         page,
-                        kind: isNotebook ? 'notebook' : 'page',
+                        icon: iconHtml(isNotebook ? KIND_ICONS.notebook : linkIcon(page.url) || KIND_ICONS.page),
                         score: 100 + titleMatch.score + titleMatch.count * 50,
                         order: -1,
                         href: isNotebook ? page.url : siteUrl(page.url),
@@ -2472,9 +2530,10 @@ const markMatches = (text, pattern, className = '') => {
                     const { element } = block;
                     const isHeading = block.isHeading ?? SEARCH_HEADINGS.test(element.tagName);
                     const isLink = Boolean(element) && (element.matches('a') || (element.children.length === 1 && element.firstElementChild.matches('a')));
+                    const kind = isNotebook ? 'notebook' : isHeading ? 'heading' : isLink ? 'link' : 'text';
                     results.push({
                         page,
-                        kind: isNotebook ? 'notebook' : isHeading ? 'heading' : isLink ? 'link' : 'text',
+                        icon: blockIcon(block, kind, pattern),
                         // blocks with more of the words first (when not all of them match), then the closest matches
                         score: count * 50 + score + (isHeading ? 20 : 0) - (isNotebook ? 2 : 0) - pageOrder * 0.01,
                         order: page.blocks.indexOf(block),
@@ -2571,14 +2630,6 @@ const markMatches = (text, pattern, className = '') => {
 
     const icon = (path) => `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
         aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${path}"/></svg>`;
-    const RESULT_ICONS = {
-        page: icon('M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'),
-        heading: icon('M7 20l4-16m2 16l4-16M6 9h14M4 15h14'),
-        link: icon('M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'),
-        text: icon('M4 6h16M4 12h16M4 18h10'),
-        notebook: icon('M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4'),
-        recent: icon('M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'),
-    };
     const ENTER_ICON = icon('M9 10l-5 5 5 5M20 4v7a4 4 0 01-4 4H4');
     const EXTERNAL_ICON = icon('M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14');
 
@@ -2696,8 +2747,8 @@ const markMatches = (text, pattern, className = '') => {
             const items = pageResults.map((result) => `
                 <a id="search-result-${index++}" role="option" aria-selected="false" href="${result.href}"
                     ${isNotebook ? 'target="_blank" rel="noopener"' : ''}
-                    class="search-result is-${result.kind}${enterClass(!shownResults.has(resultKey(result)))}">
-                    <span class="search-result-icon">${RESULT_ICONS[result.kind]}</span>
+                    class="search-result${enterClass(!shownResults.has(resultKey(result)))}">
+                    <span class="search-result-icon" aria-hidden="true">${result.icon}</span>
                     <span class="search-result-body">
                         <span class="search-result-title">${result.title}</span>
                         ${result.snippet ? `<span class="search-result-text">${result.snippet}</span>` : ''}
@@ -2772,7 +2823,7 @@ const markMatches = (text, pattern, className = '') => {
                 <div class="search-recent-row" role="none">
                     <a id="search-result-${i}" role="option" aria-selected="false" href="#" data-recent="${escapeHtml(query)}"
                         class="search-result is-recent">
-                        <span class="search-result-icon">${RESULT_ICONS.recent}</span>
+                        <span class="search-result-icon" aria-hidden="true">${iconHtml(KIND_ICONS.recent)}</span>
                         <span class="search-result-body"><span class="search-result-title">${escapeHtml(query)}</span></span>
                         <span class="search-result-enter">${ENTER_ICON}</span>
                     </a>
