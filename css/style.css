@@ -85,6 +85,15 @@
     unicode-range: U+00A9;
 }
 
+/* Playfair Display SemiBold, only the letters of "About Me" (the home page heading on phones);
+   other letters would show in Georgia */
+@font-face {
+    font-family: 'Playfair About';
+    src: url(data:font/woff2;base64,d09GMgABAAAAAAYEABAAAAAACvQAAAWnAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbghYcKAZgP1NUQVREAGQRCAqHNIV0CxQAATYCJAMkBCAFhW4HIAwHGwoJyMTgcc6/l6YFUh0EmQcxnYihXrS6efkyaeYilYl7/v/7lU6U5vEo4VGaH3nnTRdG5EYLLVdiB+3xBVzwBeUF3Id0VbsH2aBeaAQBIEM1QoGUwHH0FoCBD6JAte/YvT8UVQW6GvCCPoZ+V9SoSzQ1cJwRg/fRcIIjRDiM+ZCBgALgWIF0xpkGFEICCbo+4TWJH3Jvys4PB4iVyGfhBzq+KWoX/CV0P0xwcIpPQBRAPQUKYtCbnKQsFAGNdCh2BBkmCJwTFVCHJtyCRPh8GDeScBS+CqL1g5/UGS9oUYiFFdWNSod4gDJT6QC6TfYguWBJTOoji0EJrcENXQ137N8ZOw+Dg55OEsTYR4/BLw6YdWHqKeo4AC5JMuQYwI4EPlljWbnOt0srdAVVRA4CFvRJfoo0EBnEQEThAFgg4pOy4SfX9waggmrX5RzaoAcKUYJa6JOa2hDonhCeC4eFHcISYZEwU5hqeLpbT0AEAUoSOzmc7zQFiQqQ4cchOhD8atIDO/4k0LQf3aaZi59K1jxymETmUCCj5eqcBXtcsdLGmC0+5NS6qMzg9M2LN+zwxcqTjHk7S1Ydis6bwWdA1nQYlm+fD8q0YIcvTn1k165FROyazVRSpiV7YmuC43/srn3LiKhh4c44MuOElLf75wTk8byUt6t5K0wWC2O2hUnXnJHydtJgO8iYLVwTu30gvXz7btZt1jwibtjIkBVS3q7mrZA1kS6zHWXMlv6u02fDZL0g5XcdCvedb7EwZpuNNNjtat5qhcliYcw2G2mw2weYLTBZpbydNNjyIAVDmdZI+UMtfRdbGPNev7VLiYghUrLrlJoybZBiJZPCDZstjPlsk7VLCbF8mj9lWrBGyl/atv7v0bKIpvfSM5prTmuQf/Kj5lHQfXZKZ/iFdEM963kwatNN10ULPUe5LLzPftjcwi3/Adt/TfTjXpubFa5gg6Yh7p/j7PtmS33f+2yTfmCn9EJgaE/Us42Ct/lw+d94lcPo9xHbR09jPTc39cAHViReEnLRd6kM7Hvi4duBLLZ59Lnsr/RUBvYiKHDuWf7P/0Wpw8sSUoN7+hgbJZubJycOHdXfrfSgp3/rNt3VyjbpnXJ+fWi9v+/tbz2aKktDz/q7fmzh10YCV+f0ogpdH+quStnXs5lffLqkOLaZXNnBP+OHl/sfq5f/0qj2vYLj2pclJxoGZqUMU7eGu3OHyrg0Y2FhmrEytkMHdWyqsbAw1aiOa+8SnmQYPTpJHx6WrB89OtkA2+oVJtY00WeBh3vf5+7301onet1XDnwX2yedTecjbuG3cnnoTT/Xhy1924p3FY8eGBbl3/4DdSfyT+hZ757wbSvZObvpuN3NWrpc8P/iccC37euNeNbuif4ePNg6LU+Z8sVRJHoOOdia9+qOj95pvfTH30+Cgn5A8wAkTyLBoJ76/b/7++lvIv3gifoOJyoKKdQk4ZNoAnypthCTHwigwhFI8kGoAVDgneN6J8yCA8a8uaa6iH7f8zOf+SHaCSA+JGZhIogilImCAp9NIrTH5uX04ZQYTUyYJIhAqVGBGETxxA3yUyYRVHAzySEDwynK9wF9UYtqFKAGXaArn1eFChShH0pQjZ9pi1pUoRiDUIIKlKEcukG1DnVIQnj5Pi2KoEEF6qCDFmH4tQpUIQy10KAM4eiFjuiO3qhCAYagtKKrgAbtE1rU7Vg91JVwIGjM/LYWNeAQiTBEIQLRs+pkdER/dC4vqmFh31gZ9IdW1zBX4yq2uUg71CoYkjIpB3Dh6CIRD26r5SgBZ/Ky3tCgFpUoQRGfa0O4tLhsZS04BMiMtJVYGSoORvQobELRdYuFo8hYTA9tSqhMttXDndsKbQ5ECDgYzQEnCc5XamDgihV0lB4Pi+upoDqljXlVOC+FRP8Nm80Hi27tbiL8v5meAAAAAA==) format('woff2');
+    font-weight: 600;
+    font-style: normal;
+}
+
 .inter-font {
     font-family: 'Inter Copyright', 'GoogleSans-Regular', sans-serif;
 }
@@ -701,7 +710,7 @@ body {
     color: var(--accent-light);
     font-size: 0.85rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.01em;
 }
 
 .dark .home-role {
@@ -754,6 +763,7 @@ body {
     }
 
     #home .home-links {
+        width: 100%;
         gap: 1.5rem 1.25rem;
         margin-bottom: 2.25rem;
     }
@@ -763,9 +773,20 @@ body {
         column-gap: 1.15rem;   /* the button and the five icons fit on one line on a 360px phone */
     }
 
+    #home .home-about,
     #home .home-intro,
     #home .home-bio {
         order: 1;
+    }
+
+    #home .home-about {
+        display: block;
+        margin-bottom: 0.6rem;
+        font-family: 'Playfair About', Georgia, serif;
+        font-size: 1.4rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        line-height: 1.3;
     }
 
     #home .home-intro {
@@ -789,6 +810,11 @@ body {
     #home .home-lab .themed-text-secondary {
         font-size: clamp(0.75rem, 3.4vw, 0.875rem);
     }
+}
+
+/* Home: "About Me" above the paragraph, only on phones, where the links come between it and the name */
+.home-about {
+    display: none;
 }
 
 /* Home: the short intro paragraph. Not justified on wider screens: that leaves uneven gaps between words. */
@@ -940,8 +966,8 @@ body {
 .resume-btn {
     display: inline-flex;
     align-items: center;
-    padding: 0.75rem 1.5rem;
-    border-radius: 0.75rem;
+    padding: 0.75rem 1.6rem;
+    border-radius: 1.125rem;
     background-color: var(--accent-light);
     color: #ffffff;
     font-weight: 600;
@@ -1176,6 +1202,7 @@ img.is-loaded {
 .page-skeleton .is-round {
     max-width: none;
     border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
 }
 
 .page-skeleton :is(.skeleton-head, .skeleton-stack) {
@@ -2105,6 +2132,11 @@ header .ta-dropdown-menu {
 /* Action buttons (Download CV, Back to Portfolio, the poster card's View Poster / Read the Paper):
    on hover the button lifts a little with a soft shadow and its icon nudges in the direction of the
    action (down for a download, left for back, up for open); it presses in on click. */
+/* fully rounded, like the other pill buttons; "body" outweighs Tailwind's rounded-* classes */
+body :is(.action-btn, .back-to-main) {
+    border-radius: 999px;
+}
+
 .action-btn {
     display: inline-block;
     transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease,
@@ -2168,7 +2200,12 @@ header .ta-dropdown-menu {
 }
 
 /* The talk cards' buttons (View Poster / Read the Paper): the whole button lifts a little as one
-   piece on hover; the icon does not move on its own and there is no glow */
+   piece on hover, with no glow; the icon does not move on its own, except the book, which slants.
+   Their corners are a little less round than the other pill buttons. */
+body .talk-card .action-btn {
+    border-radius: 0.875rem;
+}
+
 .talk-card .action-btn {
     transition: transform 0.2s ease-out, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
@@ -2193,9 +2230,20 @@ header .ta-dropdown-menu {
     transform: none;
 }
 
+.talk-card .action-btn-icon.is-slanting {
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);   /* a slight spring past the angle */
+}
+
+.talk-card .action-btn.is-lit .action-btn-icon.is-slanting,
+.talk-card .action-btn:focus-visible .action-btn-icon.is-slanting {
+    transform: rotate(-14deg) scale(1.1);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .talk-card .action-btn.is-lit,
-    .talk-card .action-btn:focus-visible {
+    .talk-card .action-btn:focus-visible,
+    .talk-card .action-btn.is-lit .action-btn-icon.is-slanting,
+    .talk-card .action-btn:focus-visible .action-btn-icon.is-slanting {
         transform: none;
     }
 }
@@ -5633,14 +5681,23 @@ html.dark {
     scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
 }
 
-/* 7. Profile photo: a soft square on the home page and in the sidebar, a circle on phones. */
+/* 7. Profile photo: a circle on the home page and in the sidebar; on phones a rounded square whose sides
+   bow out a little, like an oval (browsers without corner-shape show plain, very round corners). */
 :root {
-    --photo-shape: 28%;
+    --photo-shape: 50%;
+    --photo-corner: round;
 }
 
 @media (max-width: 767px) {
     :root {
-        --photo-shape: 50%;
+        --photo-shape: 36%;
+    }
+
+    @supports (corner-shape: superellipse(1.6)) {
+        :root {
+            --photo-shape: 50%;
+            --photo-corner: superellipse(1.6);   /* 1 = circle, 2 = squarer */
+        }
     }
 }
 
@@ -5655,17 +5712,21 @@ html.dark {
      the picture stuck zoomed in. */
 .profile-photo {
     border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
     isolation: isolate;
     transform: translateZ(0);
 }
 
-/* a slight ring around the photo, like the sidebar's; "#home" makes it win over Tailwind's shadow-2xl */
-#home .profile-photo {
-    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-}
+/* a slight ring around the photo, like the sidebar's, but not on phones; "#home" makes it win over
+   Tailwind's shadow-2xl */
+@media (min-width: 768px) {
+    #home .profile-photo {
+        box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
 
-.dark #home .profile-photo {
-    box-shadow: 0 0 0 5px rgba(129, 140, 248, 0.2), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    .dark #home .profile-photo {
+        box-shadow: 0 0 0 5px rgba(129, 140, 248, 0.2), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
 }
 
 .profile-photo picture {
@@ -5680,7 +5741,7 @@ html.dark {
     will-change: transform;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform 0.8s cubic-bezier(0.33, 0, 0.2, 1);   /* starts and ends softly, both ways */
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -5689,23 +5750,38 @@ html.dark {
     }
 }
 
-/* Phones: the picture zooms in inside its frame from the first pixel scrolled until the photo is behind
-   the header, and back out when scrolling up again. Scroll-driven CSS animation, no JavaScript, so it
-   moves exactly with the page; browsers without support simply show the still photo.
-   It follows the page's own scroll: view() would follow the frame, which counts as a scroller
-   (overflow: hidden) and never moves. */
+/* The picture also zooms in as the page scrolls, and back out when scrolling up again: on the home page from
+   the first pixel until the photo is behind the header, in the sidebar over the first screen or so.
+   A scroll-driven CSS animation, no JavaScript, so it moves exactly with the page; browsers without support
+   simply show the still photo.
+   - It animates "scale" while hovering changes "transform": the two multiply, so neither cuts the other short.
+   - It follows the page's own scroll: view() would follow the frame, which counts as a scroller
+     (overflow: hidden) and never moves. */
 @keyframes profile-scroll-zoom {
-    from { transform: scale(1); }
-    to { transform: scale(1.2); }
+    from { scale: 1; }
+    to { scale: var(--scroll-zoom); }
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: scroll(root)) {
-        .profile-photo img {
-            transition: none;
+        .profile-photo img,
+        .side-photo img {
+            --scroll-zoom: 1.2;
+            will-change: transform, scale;
             animation: profile-scroll-zoom linear both;
             animation-timeline: scroll(root);
             animation-range: 0 17rem;
+        }
+
+        .side-photo img {
+            --scroll-zoom: 1.06;
+            animation-range: 0 45rem;
+        }
+
+        @media (min-width: 768px) {
+            .profile-photo img {
+                animation-range: 0 36rem;   /* a larger photo, lower on the page */
+            }
         }
     }
 }
@@ -10484,6 +10560,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     overflow: hidden;
     flex-shrink: 0;
     border-radius: var(--photo-shape);
+    corner-shape: var(--photo-corner);
     isolation: isolate;   /* keeps the clip while the picture zooms (Safari) */
     transform: translateZ(0);
     box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 12px 24px -12px rgba(15, 23, 42, 0.35);
@@ -10497,7 +10574,11 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform: scale(1);
+    will-change: transform;   /* its own layer all the time, like the home page photo */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.8s cubic-bezier(0.33, 0, 0.2, 1);
 }
 
 /* the picture zooms gently inside its frame on hover, like the home page photo */
