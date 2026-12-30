@@ -1652,6 +1652,24 @@ header .mobile-nav a:focus-visible {
     background-color: rgba(129, 140, 248, 0.12);
 }
 
+/* TA: the link fills the whole row, like the other sections, with the arrow on top of it at the end */
+.mobile-nav div:has(> .mobile-ta-toggle) {
+    position: relative;
+    padding: 0;
+}
+
+.mobile-nav div > a[data-nav="ta"] {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+}
+
+.mobile-nav .mobile-ta-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    translate: 0 -50%;
+}
+
 /* menu button: the bars and the cross sit on top of each other and cross-fade with a quarter turn */
 .mobile-menu-button {
     display: grid;

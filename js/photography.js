@@ -740,6 +740,8 @@ document.addEventListener('DOMContentLoaded', () => {
         closeViewer();
     });
 
+    window.addEventListener('flyout-back', closeViewer);   // the browser's Back ("Back closes what is open" in js/main.js)
+
     // returnTo: the element that gets focus back when the viewer closes
     const open = (frame, returnTo = frame) => {
         list = items.filter((item) => !item.hidden).map((item) => item.querySelector('.photo-frame'));

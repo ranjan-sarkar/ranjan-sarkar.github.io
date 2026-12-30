@@ -1479,6 +1479,29 @@ const markMatches = (text, pattern, className = '') => {
         return select;
     };
 
+    // Touch screens: a sideways swipe on area goes to the semester on that side, as if its tab was tapped
+    // (onSwipe gets its place in the row). A swipe on the tabs themselves takes the box along, so there it
+    // counts the other way round.
+    const swipeTabs = (area, list, onSwipe) => {
+        let start = null;
+        area.addEventListener('touchstart', ({ touches, target }) => {
+            // two fingers zoom the page, and on a zoomed page one finger moves it about
+            const zooming = touches.length > 1 || window.visualViewport?.scale > 1.01;
+            start = zooming || list.hidden ? null : { x: touches[0].clientX, y: touches[0].clientY, onTabs: list.contains(target) };
+        }, { passive: true });
+        area.addEventListener('touchend', ({ changedTouches }) => {
+            if (!start) return;
+            const dx = changedTouches[0].clientX - start.x;
+            const dy = changedTouches[0].clientY - start.y;
+            const { onTabs } = start;
+            start = null;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(dy)) return;   // a tap, or scrolling
+            const now = [...list.children].findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const index = now + ((dx < 0) !== onTabs ? 1 : -1);
+            if (list.children[index]) onSwipe(index);
+        }, { passive: true });
+    };
+
     // Course page: each tab shows its semester's panel. The semester is kept in the address
     // (aicps.html#spring-2026), so a link can open it; without one the newest shows.
     let openSession = () => {};   // also used by the site search, to open the semester of a hit
@@ -1494,7 +1517,7 @@ const markMatches = (text, pattern, className = '') => {
                 panels[index].animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
                     { duration: 400, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
             }
-            if (chosen) history.replaceState(null, '', `${location.pathname}${location.search}#${hashes[index]}`);
+            if (chosen) history.replaceState(history.state, '', `${location.pathname}${location.search}#${hashes[index]}`);
         });
         openSession = (panel) => select(panels.indexOf(panel));
         select(Math.max(hashes.indexOf(location.hash.slice(1)), 0));
@@ -1505,28 +1528,11 @@ const markMatches = (text, pattern, className = '') => {
             tabs[index].focus({ preventScroll: true });   // the link may have gone with its panel
         });
 
-        // Touch screens: a sideways swipe on the page goes to the semester on that side, as if its tab was
-        // tapped. A swipe on the tabs themselves takes the box along, so there it counts the other way round.
-        const page = courseSessions.closest('.cp-page');
-        let start = null;
-        page.addEventListener('touchstart', ({ touches, target }) => {
-            // two fingers zoom the page, and on a zoomed page one finger moves it about
-            const zooming = touches.length > 1 || window.visualViewport?.scale > 1.01;
-            start = zooming ? null : { x: touches[0].clientX, y: touches[0].clientY, onTabs: courseSessions.contains(target) };
-        }, { passive: true });
-        page.addEventListener('touchend', ({ changedTouches }) => {
-            if (!start) return;
-            const dx = changedTouches[0].clientX - start.x;
-            const dy = changedTouches[0].clientY - start.y;
-            const { onTabs } = start;
-            start = null;
-            if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(dy)) return;   // a tap, or scrolling
-            const index = panels.findIndex((panel) => !panel.hidden) + ((dx < 0) !== onTabs ? 1 : -1);
-            if (!panels[index]) return;
+        swipeTabs(courseSessions.closest('.cp-page'), courseSessions, (index) => {
             select(index, true);
             // far down the page: back up to the tabs, where the other semester starts
             if (courseSessions.getBoundingClientRect().top < 0) window.siteScrollTo(courseSessions, { block: 'center' });
-        }, { passive: true });
+        });
     }
 
     // --- Course Modal (TA page) ---
@@ -1643,6 +1649,7 @@ const markMatches = (text, pattern, className = '') => {
             tutorialLabel.textContent = button || TUTORIALS;
             modalTutorialBtn.href = `${shownCourse.tutorialUrl}#${sessionHash(term)}`;
         });
+        if (modalSessions) swipeTabs(modal.querySelector('.modal-content'), modalSessions, (index) => selectSession(index, true));
 
         document.querySelectorAll('.course-card').forEach(card => {
             card.addEventListener('click', (event) => {
@@ -1840,7 +1847,7 @@ const markMatches = (text, pattern, className = '') => {
             query.trim() ? params.set('course', query.trim()) : params.delete('course');
             activeYear ? params.set('year', activeYear) : params.delete('year');
             const search = params.toString();
-            history.replaceState(null, '', location.pathname + (search ? `?${search}` : '') + location.hash);
+            history.replaceState(history.state, '', location.pathname + (search ? `?${search}` : '') + location.hash);
 
             const same = shown === before.length && shownCourses.every((c, i) => c === before[i]);
             if (!animate || prefersReducedMotion || (same && !swapTimer)) {
@@ -2921,7 +2928,7 @@ const markMatches = (text, pattern, className = '') => {
         params.delete('fuzzy');
         params.delete('min');
         const rest = params.toString();
-        history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+        history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
     };
     highlightSearchHits();
 
@@ -2963,6 +2970,43 @@ const markMatches = (text, pattern, className = '') => {
     onScroll();
     scrollToTopBtn.addEventListener('click', () => {
         window.siteScrollTo(0);
+    });
+
+    // --- Back closes what is open ---
+    // The phone menu, the search, a popup or the photo viewer opening adds a step to the browser's history, so
+    // Back takes that step and closes it instead of leaving the page. Closed any other way (or left through a
+    // link in it) the step stays behind, as taking it back could stop the link; Back then passes over it.
+    // history.state.flyout: 'over' on the added step, 'under' on the page's own step below it.
+    const isFlyoutOpen = () => pageRoot.matches('.menu-open, .search-open, .modal-open, .photo-lightbox-open');
+    let flyoutOpen = false;
+    let flyoutUrl = '';
+    new MutationObserver(() => {
+        if (isFlyoutOpen() === flyoutOpen) return;
+        flyoutOpen = !flyoutOpen;
+        if (!flyoutOpen) return;
+        flyoutUrl = location.href;
+        if (history.state?.flyout === 'over') return;   // the step from the last one is still there
+        history.replaceState({ flyout: 'under' }, '');
+        history.scrollRestoration = 'manual';   // the page stays where it is on the way back
+        history.pushState({ flyout: 'over' }, '');
+        history.scrollRestoration = 'auto';
+    }).observe(pageRoot, { attributeFilter: ['class'] });
+    window.addEventListener('popstate', () => {
+        const open = isFlyoutOpen();
+        if (!open && history.state?.flyout !== 'under') return;
+        if (open) {
+            // the address may have changed since that step was added (a semester or year chosen)
+            history.replaceState(null, '', flyoutUrl);
+            history.scrollRestoration = 'auto';
+            if (isMenuOpen()) setMobileMenu(false);
+            if (searchIsOpen) closeSearch();
+            closeModal();
+            closeCiteModal();
+            window.dispatchEvent(new Event('flyout-back'));   // the photo viewer (js/photography.js)
+        } else {
+            history.replaceState(null, '');
+            history.back();
+        }
     });
 
     // --- FOOTER COPYRIGHT YEAR ---
