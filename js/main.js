@@ -1827,6 +1827,16 @@ const markMatches = (text, pattern, className = '') => {
                 }
             };
 
+            // the accent drains from the old chip towards the new one, which fills from the old one's side
+            // (.course-chip::before in style.css)
+            const oldChip = chips.find((chip) => chip.getAttribute('aria-pressed') === 'true');
+            const newChip = chips.find((chip) => chip.dataset.year === activeYear);
+            if (oldChip && oldChip !== newChip) {
+                const toRight = newChip.offsetLeft > oldChip.offsetLeft;
+                oldChip.style.setProperty('--fill-x', toRight ? '100%' : '0%');
+                newChip.style.setProperty('--fill-x', toRight ? '0%' : '100%');
+            }
+
             // chips: pressed state, and how many courses each would show with the words typed
             chips.forEach((chip) => {
                 const { year } = chip.dataset;

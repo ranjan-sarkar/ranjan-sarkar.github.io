@@ -5187,9 +5187,13 @@ button.text-accent:focus-visible {
 }
 
 .course-chip {
+    --filled: 0s;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    position: relative;
+    isolation: isolate;   /* the accent fill (.photo-chip::before, shared) goes under the label */
+    overflow: hidden;
     padding: 0.35rem 0.5rem 0.35rem 0.85rem;
     border: 1px solid var(--border-light);
     border-radius: 999px;
@@ -5197,7 +5201,7 @@ button.text-accent:focus-visible {
     color: var(--text-light-secondary);
     font-size: 0.8125rem;
     font-weight: 500;
-    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, opacity 0.25s ease,
+    transition: background-color 0s var(--filled), border-color 0.25s ease, color 0.25s ease, opacity 0.25s ease,
         transform 0.2s ease;
 }
 
@@ -5227,6 +5231,7 @@ button.text-accent:focus-visible {
 }
 
 .course-chip[aria-pressed="true"] {
+    --filled: 0.45s;
     border-color: var(--accent-light);
     background-color: var(--accent-light);
     color: #ffffff;
@@ -8615,8 +8620,10 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 
 /* The chosen chip's accent fill stays inside the chip. On a change the old chip drains out through
    the side facing the new one, and the new one fills from the side facing the old (--fill-x, set by
-   js/photography.js), so the colour seems to pass over without anything moving between them. */
-.photo-chip::before {
+   js/photography.js), so the colour seems to pass over without anything moving between them.
+   The year chips on the TA page (.course-chip, js/main.js) share it. */
+.photo-chip::before,
+.course-chip::before {
     content: '';
     position: absolute;
     left: var(--fill-x, 50%);
@@ -8630,16 +8637,19 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.dark .photo-chip::before {
+.dark .photo-chip::before,
+.dark .course-chip::before {
     background-color: var(--accent-dark);
 }
 
-.photo-chip.is-active::before {
+.photo-chip.is-active::before,
+.course-chip[aria-pressed="true"]::before {
     transform: translate(-50%, -50%) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .photo-chip::before {
+    .photo-chip::before,
+    .course-chip::before {
         transition: none;
     }
 }
