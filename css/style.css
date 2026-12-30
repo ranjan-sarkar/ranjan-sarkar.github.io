@@ -9635,6 +9635,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     min-width: 0;
     min-height: 0;
     padding: 3.75rem 1rem 1.25rem;
+    overflow: hidden;   /* photos glide in and out past its edges, and the slow motion zooms past them */
 }
 
 @media (min-width: 768px) {
@@ -9652,6 +9653,32 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     max-height: 100%;
 }
 
+/* The photo on its way out: a copy of the figure that js/photography.js lays exactly over it, moves
+   away and removes. z-index keeps its caption under the new one. */
+.photo-lightbox .photo-lb-ghost {
+    position: absolute;
+    z-index: 0;
+    max-width: none;
+    pointer-events: none;
+}
+
+.photo-lightbox[open] .photo-lb-figure.photo-lb-ghost {
+    animation: none;
+}
+
+.photo-lightbox.is-immersive .photo-lb-ghost {
+    inset: 0;
+}
+
+/* the new photo brings its own countdown and (in full screen) dark fade behind the caption */
+.photo-lb-ghost .photo-lb-progress {
+    visibility: hidden;
+}
+
+.photo-lightbox.is-immersive .photo-lb-ghost .photo-lb-caption {
+    background: none;
+}
+
 /* the photo sits in a frame that also holds the slideshow countdown bar along its bottom edge */
 .photo-lb-frame {
     position: relative;
@@ -9667,13 +9694,11 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     max-width: 100%;
     max-height: calc(100vh - var(--lb-chrome));
     max-height: calc(100dvh - var(--lb-chrome));
-    width: auto;
+    /* the size the large version will have (--photo-w and --photo-ratio from js/photography.js), also
+       while the small one stands in for it */
+    width: min(var(--photo-w), calc((100vh - var(--lb-chrome)) * var(--photo-ratio)));
+    width: min(var(--photo-w), calc((100dvh - var(--lb-chrome)) * var(--photo-ratio)));
     height: auto;
-    transition: opacity 0.3s ease;
-}
-
-.photo-lb-img.is-swapping {
-    opacity: 0.4;
 }
 
 /* Slideshow countdown: shows once the slideshow has been started; fills over --slide-ms (set by
@@ -9705,7 +9730,8 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     animation: photo-countdown var(--slide-ms, 4000ms) linear forwards;
 }
 
-.photo-lightbox:not(.is-playing) .photo-lb-progress::after {
+.photo-lightbox:not(.is-playing) .photo-lb-progress::after,
+.photo-lightbox.is-dragging .photo-lb-progress::after {
     animation-play-state: paused;
 }
 
@@ -9829,6 +9855,10 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
             white-space: nowrap;
             transform: translateX(-50%);
             transition: background-color 0.2s ease;
+        }
+
+        .photo-lb-ghost .photo-lb-meta a {
+            visibility: hidden;   /* the pill stays put while photos change: no second one */
         }
 
         .photo-lb-meta a:hover,
@@ -10197,30 +10227,17 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     object-fit: contain;
 }
 
-/* the zoomed / panned photo is clipped at the screen's edges */
-.photo-lightbox.is-immersive .photo-lb-stage {
-    overflow: hidden;
-}
-
-/* Each photo fades in from black, then moves slowly from --kb-from to --kb-to (a random zoom,
-   pan or drift picked by js/photography.js) over a little longer than its slide, so it is still
-   moving when the next one comes in. While the slideshow is paused the move pauses too (the
-   fade-in still finishes, so a photo shown by hand is never left dark). */
+/* Each photo moves slowly from --kb-from to --kb-to (a random zoom, pan or drift picked by
+   js/photography.js) over its slide and the 1.2s dissolve after it, so it is still moving while the
+   next one comes in. While the slideshow is paused, or a finger holds the photo, the move pauses. */
 .photo-lightbox.is-immersive .photo-lb-img.is-kenburns {
-    animation:
-        photo-kb-fade 0.8s ease both,
-        photo-kenburns calc(var(--slide-ms, 4000ms) + 1200ms) linear both;
+    animation: photo-kenburns calc(var(--slide-ms, 4000ms) + 1200ms) linear both;
     will-change: transform;
 }
 
-.photo-lightbox.is-immersive:not(.is-playing) .photo-lb-img.is-kenburns {
-    animation-play-state: running, paused;
-}
-
-@keyframes photo-kb-fade {
-    from {
-        opacity: 0;
-    }
+.photo-lightbox.is-immersive:not(.is-playing) .photo-lb-img.is-kenburns,
+.photo-lightbox.is-immersive.is-dragging .photo-lb-img.is-kenburns {
+    animation-play-state: paused;
 }
 
 @keyframes photo-kenburns {
@@ -10233,10 +10250,10 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
     }
 }
 
-/* visitors who ask for less motion get the fade only */
+/* visitors who ask for less motion get the cross-fade only */
 @media (prefers-reduced-motion: reduce) {
     .photo-lightbox.is-immersive .photo-lb-img.is-kenburns {
-        animation: photo-kb-fade 0.4s ease both;
+        animation: none;
     }
 }
 
@@ -10444,8 +10461,7 @@ html.theme-reveal:not(.menu-open):has(> body > header.is-over-photo)::view-trans
 @media (prefers-reduced-motion: reduce) {
     .photo-print,
     .photo-frame img,
-    .photo-item figcaption > *,
-    .photo-lb-img {
+    .photo-item figcaption > * {
         transition: none;
     }
 

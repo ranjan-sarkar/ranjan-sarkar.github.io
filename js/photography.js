@@ -382,6 +382,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const fullBtn = dialog.querySelector('[data-lb="fullscreen"]');
     const musicBtn = dialog.querySelector('[data-lb="music"]');
     const inner = dialog.querySelector('.photo-lightbox-inner');
+    const stage = dialog.querySelector('.photo-lb-stage');
+    const lbFigure = dialog.querySelector('.photo-lb-figure');
+    const lbFrame = dialog.querySelector('.photo-lb-frame');
     const progress = dialog.querySelector('.photo-lb-progress');
     let list = [];
     let thumbs = [];
@@ -409,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let slideStarted = 0;
     const startSlideClock = () => {
         slideStarted = performance.now();
-        slideTimer = setTimeout(() => show(index + 1), slideLeft);
+        slideTimer = setTimeout(() => show(index + 1, true), slideLeft);
     };
     const stopSlideClock = () => {
         if (!slideTimer) return;
@@ -474,7 +477,86 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarCount.textContent = String(list.length);
     };
 
-    const show = (i) => {
+    // --- Moving from photo to photo ---
+    // The photo on screen leaves as a short-lived copy (.photo-lb-ghost) while the new one comes in, so
+    // the two are always moving together. By hand (arrows, keys, swipe, the photo list) they glide past
+    // each other, in the direction of travel, and the caption changes with them; the full-screen slideshow
+    // dissolves one into the other instead. With reduced motion it is a short cross-fade.
+    // The moves use the translate / scale properties, which add to the slow motion's own transform.
+    const GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    let moves = [];   // the running animations of the photo and caption coming in
+    // the part that moves: the photo in its frame, or in full screen the photo alone
+    const mover = () => (immersive ? img : lbFrame);
+    const slowMotionOf = (el) => el.getAnimations().find((a) => a.animationName === 'photo-kenburns');
+    const moveStyle = (auto) => {
+        if (reduceMotion.matches) return { reach: 0, depth: 1, ms: 300 };
+        if (immersive && auto) return { reach: 0, depth: 1, ms: 1200 };
+        return { reach: Math.min(stage.clientWidth, 460), depth: 0.94, ms: auto ? 900 : 650 };
+    };
+    const stopMoves = () => {
+        moves.forEach((move) => move.cancel());
+        moves = [];
+    };
+    const clearMoves = () => {
+        stopMoves();
+        stage.querySelectorAll('.photo-lb-ghost').forEach((ghost) => ghost.remove());
+        lbFrame.style.translate = img.style.translate = '';
+    };
+    // dir: 1 forwards, -1 backwards. Called while the old photo is still in place.
+    const leave = (dir, auto) => {
+        const { reach, depth, ms } = moveStyle(auto);
+        // it leaves from wherever it is: under a finger, or halfway in when changing photos quickly
+        const { translate, scale, opacity } = getComputedStyle(mover());
+        const end = `${(parseFloat(translate) || 0) - dir * reach}px 0`;
+        const slowMotion = slowMotionOf(img);
+        const slowMotionTime = slowMotion && slowMotion.currentTime;
+
+        const earlier = stage.querySelectorAll('.photo-lb-ghost');
+        if (earlier.length > 1) earlier[0].remove();   // quick clicks don't pile them up
+        const ghost = lbFigure.cloneNode(true);
+        ghost.classList.add('photo-lb-ghost');
+        ghost.inert = true;
+        if (!immersive) {
+            ghost.style.left = `${lbFigure.offsetLeft}px`;
+            ghost.style.top = `${lbFigure.offsetTop}px`;
+            ghost.style.width = `${lbFigure.offsetWidth}px`;
+        }
+        const ghostImg = ghost.querySelector('.photo-lb-img');
+        ghostImg.decoding = 'sync';   // no empty frame before the copy paints
+        lbFigure.before(ghost);
+        if (slowMotion) {
+            const carriedOn = slowMotionOf(ghostImg);
+            if (carriedOn) carriedOn.currentTime = slowMotionTime;
+        }
+        stopMoves();
+        mover().style.translate = '';
+
+        const leaving = immersive ? ghostImg : ghost.querySelector('.photo-lb-frame');
+        ghost.querySelector('.photo-lb-caption').animate({ opacity: 0 }, { duration: 180, fill: 'forwards' });
+        leaving.animate({ translate: [translate, end], scale: [scale, String(depth)] }, { duration: ms, easing: GLIDE, fill: 'forwards' });
+        leaving.animate({ opacity: [opacity, 0] }, reach
+            ? { duration: ms * 0.6, easing: 'ease-out', fill: 'forwards' }
+            : { duration: ms * 0.7, delay: ms * 0.3, easing: 'ease-in-out', fill: 'both' });
+        setTimeout(() => ghost.remove(), ms);
+    };
+    const enter = (dir, auto) => {
+        const { reach, depth, ms } = moveStyle(auto);
+        const fade = { duration: reach ? ms * 0.6 : ms, easing: reach ? 'ease-out' : 'ease-in-out' };
+        moves.push(mover().animate({ opacity: [0, 1] }, fade));
+        if (reach) moves.push(mover().animate({ translate: [`${dir * reach}px 0`, '0 0'], scale: [depth, 1] }, { duration: ms, easing: GLIDE }));
+        // the caption's lines fade in as one, once the old ones are gone; the source link does too, except
+        // where it is the pill at the top of the stage, which stays put
+        const link = meta.querySelector('a');
+        const pill = getComputedStyle(link).position === 'absolute';
+        [title, meta.querySelector('span'), pill ? null : link, text].filter(Boolean).forEach((line) => {
+            moves.push(line.animate({ opacity: [0, 1] }, { ...fade, delay: 150, fill: 'backwards' }));
+        });
+    };
+
+    // auto: the slideshow's own change of photo
+    const show = (i, auto = false) => {
+        const dir = dialog.open ? Math.sign(i - index) : 0;   // 0: opening, or the same photo again
+        if (dir) leave(dir, auto);
         index = (i + list.length) % list.length;
         const frame = list[index];
         const figure = frame.closest('.photo-item');
@@ -482,8 +564,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // show the large version straight away if it is already loaded (the neighbours are fetched
         // ahead, so during a slideshow it usually is); otherwise show the already-loaded thumbnail
-        // at once and swap in the large version when it arrives
-        img.classList.add('is-swapping');
+        // at once and swap in the large version when it arrives. The photo's shape and the large
+        // version's width set its size from the start, so the swap only sharpens it
+        img.style.setProperty('--photo-ratio', ratioOf(figure));
+        img.style.setProperty('--photo-w', `${(/[?&]w=(\d+)/.exec(frame.dataset.full) || [])[1] || thumb.getAttribute('width')}px`);
         img.alt = thumb.alt;
         const full = new Image();
         full.src = fullUrl(frame);
@@ -492,13 +576,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             img.src = thumb.currentSrc || thumb.src;
             full.onload = () => {
-                if (list[index] === frame) {
-                    img.src = full.src;
-                    img.classList.remove('is-swapping');
-                }
+                if (list[index] === frame) img.src = full.src;
             };
         }
-        requestAnimationFrame(() => img.classList.remove('is-swapping'));
 
         count.textContent = `${index + 1} / ${list.length}`;
         title.textContent = figure.querySelector('.photo-title').textContent;
@@ -530,13 +610,17 @@ document.addEventListener('DOMContentLoaded', () => {
         progress.classList.add('is-counting');
         if (playing) startSlideClock();
 
-        // warm the neighbours so next / previous feel instant
+        // warm the neighbours (loaded and decoded) so next / previous feel instant
         [index + 1, index - 1].forEach((n) => {
             const neighbour = list[(n + list.length) % list.length];
-            if (neighbour) new Image().src = fullUrl(neighbour);
+            if (!neighbour) return;
+            const ahead = new Image();
+            ahead.src = fullUrl(neighbour);
+            ahead.decode().catch(() => { });   // only a head start: show() loads it again if this fails
         });
 
         if (immersive) startMotion();
+        if (dir) enter(dir, auto);
     };
 
     // --- Slow motion on each photo in full screen ---
@@ -612,6 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const setImmersive = (on) => {
         if (on === immersive) return;
+        clearMoves();
         immersive = on;
         dialog.classList.toggle('is-immersive', on);
         applySidebar();
@@ -626,6 +711,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { quietly(request.call(inner)); } catch (e) { }
             }
             show(index);   // reload the photo at full-screen size
+            moves.push(img.animate({ opacity: [0, 1] }, { duration: 800, easing: 'ease' }));
             if (!playing) setPlaying(true);
             applyMusic();
             wakeUi();
@@ -765,6 +851,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     dialog.addEventListener('close', () => {
+        clearMoves();
         setImmersive(false);
         setPlaying(false);
         dialog.classList.remove('has-slideshow');
@@ -822,7 +909,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!event.repeat) skipTrack(key === 'ArrowRight' ? 1 : -1);
         } else if (key === 'ArrowRight' || key === 'ArrowLeft') {
             event.preventDefault();
-            show(index + (key === 'ArrowRight' ? 1 : -1));
+            // a held-down key moves on once each photo has arrived, rather than flickering through them
+            if (!event.repeat || !stage.querySelector('.photo-lb-ghost')) show(index + (key === 'ArrowRight' ? 1 : -1));
         } else if (key === ' ' && (immersive || !onControl)) {
             // on a focused button Space presses that button, except in full screen, where the
             // buttons are mostly hidden and Space always plays / pauses
@@ -837,17 +925,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // swipe left / right on the photo (touch screens); swipes on the photo list just scroll the list
-    let touchX = null;
+    // Swipe left / right (touch screens): the photo follows the finger, and letting go either sends it
+    // on its way (dragged far enough, or flicked) or lets it settle back. The slideshow waits
+    // meanwhile. Swipes on the photo list just scroll the list, and a pinch or a pinch-zoomed page
+    // is left to the browser.
+    let drag = null;   // { x, y, time, dx, active }
+    const endDrag = (go) => {
+        const { active, dx } = drag || {};
+        drag = null;
+        if (!active) return;
+        dialog.classList.remove('is-dragging');
+        if (go) {
+            show(index + (dx < 0 ? 1 : -1));
+            return;
+        }
+        mover().style.translate = '';
+        moves.push(mover().animate({ translate: [`${dx}px 0`, '0 0'] }, { duration: reduceMotion.matches ? 0 : 400, easing: GLIDE }));
+        if (playing) startSlideClock();
+    };
     dialog.addEventListener('touchstart', (event) => {
-        touchX = event.target.closest('.photo-lb-sidebar') ? null : event.touches[0].clientX;
+        endDrag(false);   // a second finger ends the swipe
+        const zoomed = window.visualViewport && window.visualViewport.scale > 1.01;
+        if (event.touches.length > 1 || zoomed || event.target.closest('.photo-lb-sidebar')) return;
+        const { clientX: x, clientY: y } = event.touches[0];
+        drag = { x, y, time: event.timeStamp, dx: 0, active: false };
     }, { passive: true });
+    dialog.addEventListener('touchmove', (event) => {
+        if (!drag) return;
+        const dx = event.touches[0].clientX - drag.x;
+        const dy = event.touches[0].clientY - drag.y;
+        if (!drag.active) {
+            if (Math.hypot(dx, dy) < 6) return;
+            if (Math.abs(dx) <= Math.abs(dy)) {
+                drag = null;
+                return;
+            }
+            drag.active = true;
+            stopMoves();
+            stopSlideClock();
+            dialog.classList.add('is-dragging');
+        }
+        if (event.cancelable) event.preventDefault();   // the browser's own back / forward swipe
+        drag.dx = dx;
+        mover().style.translate = `${dx}px 0`;
+    }, { passive: false });
     dialog.addEventListener('touchend', (event) => {
-        if (touchX === null) return;
-        const dx = event.changedTouches[0].clientX - touchX;
-        touchX = null;
-        if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+        if (!drag) return;
+        const far = Math.abs(drag.dx);
+        endDrag(far > 50 || (far > 20 && far / (event.timeStamp - drag.time) > 0.3));
     }, { passive: true });
+    dialog.addEventListener('touchcancel', () => endDrag(false), { passive: true });
 
     // --- Photo story ("Frame by Frame") ---
     // The section is tall and its .story-sticky part stays pinned under the header while that height
